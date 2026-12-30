@@ -34,6 +34,7 @@
       this.restroomTimer = 0;
       this.restroomPhase = 'none'; // toDoor | studying | toSeat
       this.restroomAwarded = 0;
+      this.retrieveDir = null;
       this.skillStates = {
         cheatSheet: { usesLeft: SKILLS.cheatSheet.maxUses, cooldown: 0, activeTimer: 0 },
         binoculars: { usesLeft: SKILLS.binoculars.maxUses, cooldown: 0, activeTimer: 0 },
@@ -74,6 +75,9 @@
       const peekDir = this.getActivePeekDir();
       if (peekDir) {
         this.leanDir = peekDir;
+        this.leanProgress = Math.min(1, this.leanProgress + dt * 7.5);
+      } else if (this.action === 'skill_eraserRetrieve' && this.retrieveDir) {
+        this.leanDir = this.retrieveDir;
         this.leanProgress = Math.min(1, this.leanProgress + dt * 7.5);
       } else {
         this.leanProgress = Math.max(0, this.leanProgress - dt * 8.5);
@@ -365,37 +369,92 @@
   }
 
   class EraserProp {
-    constructor(startX, startY, targetX, targetY) {
+    constructor(startX, startY, targetClassmate, cfg) {
+      this.cfg = cfg;
+      this.targetClassmate = targetClassmate;
       this.startX = startX;
       this.startY = startY;
-      this.targetX = targetX;
-      this.targetY = targetY;
+      // Land visibly beside the target classmate between player & classmate
+      const dx = targetClassmate.deskX - startX;
+      const dy = targetClassmate.deskY - startY;
+      this.landX = startX + dx * 0.68;
+      this.landY = startY + dy * 0.68;
       this.x = startX;
       this.y = startY;
+      this.state = 'flying'; // flying | onGround | heldByClassmate | retrieving | done
       this.t = 0;
-      this.flyDuration = 0.42;
-      this.life = 3.6;
-      this.landed = false;
+      this.timer = 0;
+      this.holdRemaining = cfg.holdTimeout;
+      this.retrieveProgress = 0;
       this.ripplePhase = 0;
     }
 
-    update(dt) {
-      if (!this.landed) {
-        this.t += dt / this.flyDuration;
+    startRetrieve() {
+      if (this.state !== 'heldByClassmate') return false;
+      this.state = 'retrieving';
+      this.retrieveProgress = 0;
+      return true;
+    }
+
+    update(dt, seatX, seatY) {
+      if (this.state === 'flying') {
+        this.t += dt / this.cfg.flyDuration;
         if (this.t >= 1) {
           this.t = 1;
-          this.landed = true;
+          this.state = 'onGround';
+          this.timer = 0;
+          this.x = this.landX;
+          this.y = this.landY;
+          return 'landed';
         }
         const arc = Math.sin(this.t * Math.PI) * 58;
-        this.x = this.startX + (this.targetX - this.startX) * this.t;
-        this.y = this.startY + (this.targetY - this.startY) * this.t - arc;
-      } else {
-        this.x = this.targetX;
-        this.y = this.targetY;
-        this.ripplePhase += dt * 3.8;
+        this.x = this.startX + (this.landX - this.startX) * this.t;
+        this.y = this.startY + (this.landY - this.startY) * this.t - arc;
+        return null;
       }
-      this.life -= dt;
-      return this.life > 0;
+
+      if (this.state === 'onGround') {
+        this.ripplePhase += dt * 3.8;
+        this.timer += dt;
+        if (this.timer >= this.cfg.pickupDelay) {
+          this.state = 'heldByClassmate';
+          this.holdRemaining = this.cfg.holdTimeout;
+          this.x = this.targetClassmate.deskX;
+          this.y = this.targetClassmate.deskY + 4;
+          return 'pickedUp';
+        }
+        return null;
+      }
+
+      if (this.state === 'heldByClassmate') {
+        this.ripplePhase += dt * 3.2;
+        this.x = this.targetClassmate.deskX;
+        this.y = this.targetClassmate.deskY + 4;
+        this.holdRemaining -= dt;
+        if (this.holdRemaining <= 0) {
+          this.holdRemaining = 0;
+          this.state = 'done';
+          return 'expired';
+        }
+        return null;
+      }
+
+      if (this.state === 'retrieving') {
+        this.retrieveProgress += dt / this.cfg.retrieveDuration;
+        if (this.retrieveProgress >= 1) {
+          this.retrieveProgress = 1;
+          this.x = seatX;
+          this.y = seatY - 14;
+          this.state = 'done';
+          return 'retrieved';
+        }
+        const u = this.retrieveProgress;
+        this.x = this.targetClassmate.deskX + (seatX - this.targetClassmate.deskX) * u;
+        this.y = this.targetClassmate.deskY + 4 + (seatY - 14 - (this.targetClassmate.deskY + 4)) * u;
+        return null;
+      }
+
+      return null;
     }
   }
 

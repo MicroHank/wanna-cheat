@@ -36,7 +36,7 @@
       col: 0,
       row: 1,
       suspicionMult: 1.0,
-      copyRate: 12,
+      copyRate: 5.5,
       catchDamage: 25,
       extraConeAngle: 0.0,
       hotkey: 'A'
@@ -49,7 +49,7 @@
       col: 2,
       row: 1,
       suspicionMult: 1.0,
-      copyRate: 12,
+      copyRate: 5.5,
       catchDamage: 25,
       extraConeAngle: 0.0,
       hotkey: 'D'
@@ -62,7 +62,7 @@
       col: 1,
       row: 0,
       suspicionMult: 1.65,
-      copyRate: 15,
+      copyRate: 7.0,
       catchDamage: 30,
       extraConeAngle: 0.14,
       hotkey: 'W'
@@ -75,7 +75,7 @@
       col: 1,
       row: 2,
       suspicionMult: 2.15,
-      copyRate: 18,
+      copyRate: 8.5,
       catchDamage: 35,
       extraConeAngle: 0.22,
       hotkey: 'S'
@@ -87,8 +87,8 @@
       key: 'cheatSheet',
       hotkey: '1',
       name: '拿出小抄',
-      duration: 4.0,
-      pointsPerSec: 4.8,
+      duration: 4.5,
+      pointsPerSec: 2.8,
       maxUses: 2,
       cooldown: 10.0,
       podiumSuspMult: 0.45,
@@ -101,7 +101,7 @@
       hotkey: '2',
       name: '望遠鏡',
       duration: 4.5,
-      pointsPerSec: 5.8,
+      pointsPerSec: 3.6,
       maxUses: 2,
       cooldown: 12.0,
       podiumSuspMult: 1.85,
@@ -114,9 +114,9 @@
       hotkey: '3',
       name: '假裝上廁所',
       walkOutTime: 1.1,
-      studyTime: 2.6,
+      studyTime: 3.2,
       walkBackTime: 1.1,
-      totalPoints: 24,
+      totalPoints: 16,
       maxUses: 1,
       cooldown: 15.0,
       maxSuspicionToStart: 45
@@ -126,9 +126,15 @@
       hotkey: '4',
       name: '掉橡皮擦',
       maxUses: 2,
-      cooldown: 13.0,
-      aisleDistractTime: 3.5,
-      podiumDistractTime: 3.0
+      cooldown: 14.0,
+      flyDuration: 0.42,
+      pickupDelay: 1.25,
+      holdTimeout: 10.0,
+      retrieveDuration: 1.0,
+      rewardPoints: 14,
+      retrieveSuspMult: 1.45,
+      catchDamage: 25,
+      extraConeAngle: 0.1
     }
   };
 
@@ -172,7 +178,7 @@
       name: '隨堂小考',
       stars: 1,
       hint: '抄左右就夠過關',
-      timeLimit: 95,
+      timeLimit: 120,
       neighbors: { left: 55, right: 55, front: 30, back: 30 },
       geniusDir: null,
       podium: {
@@ -204,7 +210,7 @@
       name: '週考數學',
       stars: 2,
       hint: '必須偷看前面學霸',
-      timeLimit: 90,
+      timeLimit: 115,
       neighbors: { left: 35, right: 35, front: 50, back: 30 },
       geniusDir: 'front',
       podium: {
@@ -236,7 +242,7 @@
       name: '期中考試',
       stars: 3,
       hint: '後面藏著真學霸',
-      timeLimit: 85,
+      timeLimit: 110,
       neighbors: { left: 25, right: 25, front: 30, back: 55 },
       geniusDir: 'back',
       podium: {
@@ -268,7 +274,7 @@
       name: '期末大考',
       stars: 4,
       hint: '四面八方都要抄',
-      timeLimit: 85,
+      timeLimit: 110,
       neighbors: { left: 22, right: 22, front: 30, back: 32 },
       geniusDir: null,
       podium: {
@@ -300,7 +306,7 @@
       name: '聯考魔鬼考場',
       stars: 5,
       hint: '雙走道老師包夾！',
-      timeLimit: 90,
+      timeLimit: 115,
       neighbors: { left: 20, right: 20, front: 30, back: 30 },
       geniusDir: null,
       podium: {

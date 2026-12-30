@@ -68,22 +68,22 @@
         <div class="dock-title">長按偷看方向（鍵盤 WASD / 方向鍵，或直接按住同學）</div>
         <div class="dir-pad">
           <button class="dir-btn" data-dir="left" id="btnDirLeft" type="button">
-            <span class="dir-head"><kbd>A</kbd> 左邊</span>
+            <span class="dir-head"><kbd>A</kbd> <span class="dir-arrow">◀</span><span class="dir-word">左邊</span></span>
             <span class="dir-risk risk-low">小動作</span>
             <span class="dir-pts" id="ptsLeft">55分</span>
           </button>
           <button class="dir-btn" data-dir="front" id="btnDirFront" type="button">
-            <span class="dir-head"><kbd>W</kbd> 前面</span>
+            <span class="dir-head"><kbd>W</kbd> <span class="dir-arrow">▲</span><span class="dir-word">前面</span></span>
             <span class="dir-risk risk-med">大動作</span>
             <span class="dir-pts" id="ptsFront">30分</span>
           </button>
           <button class="dir-btn" data-dir="back" id="btnDirBack" type="button">
-            <span class="dir-head"><kbd>S</kbd> 後面</span>
+            <span class="dir-head"><kbd>S</kbd> <span class="dir-arrow">▼</span><span class="dir-word">後面</span></span>
             <span class="dir-risk risk-high">超大動作</span>
             <span class="dir-pts" id="ptsBack">30分</span>
           </button>
           <button class="dir-btn" data-dir="right" id="btnDirRight" type="button">
-            <span class="dir-head"><kbd>D</kbd> 右邊</span>
+            <span class="dir-head"><kbd>D</kbd> <span class="dir-arrow">▶</span><span class="dir-word">右邊</span></span>
             <span class="dir-risk risk-low">小動作</span>
             <span class="dir-pts" id="ptsRight">55分</span>
           </button>
@@ -124,10 +124,10 @@
             <div class="skill-cd-mask" id="cdEraser"></div>
             <span class="skill-key">4</span>
             <span class="skill-uses" id="usesEraser">2</span>
-            <span class="skill-icon">🧹</span>
+            <span class="skill-icon">🧽</span>
             <span class="skill-name">掉橡皮擦</span>
-            <span class="skill-desc">引開監考老師</span>
-            <span class="skill-active-badge">已丟出</span>
+            <span class="skill-desc">撿起後要回得分</span>
+            <span class="skill-active-badge" id="badgeEraser">按4要回來！</span>
           </button>
         </div>
       </section>

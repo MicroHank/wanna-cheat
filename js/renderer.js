@@ -61,7 +61,7 @@
 
       // 5. Eraser prop (if active)
       if (state.eraserProp) {
-        this._drawEraserProp(ctx, state.eraserProp);
+        this._drawEraserProp(ctx, state.eraserProp, state.time, state.player);
       }
 
       // 6. Gaze lines for peeking / binoculars
@@ -177,8 +177,8 @@
       ctx.fillRect(cb.x + 144, cb.y + cb.h - 2, 14, 4);
 
       // Chalkboard text
-      ctx.fillStyle = 'rgba(255, 255, 245, 0.9)';
-      ctx.font = 'bold 17px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 245, 0.94)';
+      ctx.font = 'bold 21px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const titleText = level ? `第 ${level.id} 關：${level.name}   ｜   保持安靜．嚴禁作弊` : '考場大作戰   ｜   保持安靜．嚴禁作弊';
@@ -203,13 +203,13 @@
       // Door sign
       ctx.save();
       ctx.fillStyle = '#2e6f56';
-      roundRect(ctx, door.x - 58, door.y + 24, 52, 36, 6);
+      roundRect(ctx, door.x - 72, door.y + 20, 66, 44, 7);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🚻 廁所', door.x - 32, door.y + 37);
-      ctx.fillText('走廊', door.x - 32, door.y + 51);
+      ctx.fillText('🚻 廁所', door.x - 39, door.y + 35);
+      ctx.fillText('走廊', door.x - 39, door.y + 52);
       ctx.restore();
 
       // Teacher Podium
@@ -451,14 +451,14 @@
         : `${cfg.shortLabel}[${cfg.hotkey}] ${pts}分`;
 
       ctx.save();
-      ctx.font = 'bold 12px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       const tw = ctx.measureText(text).width;
-      const bw = tw + 16;
-      const bh = 22;
+      const bw = tw + 20;
+      const bh = 27;
 
       // Shadow
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      roundRect(ctx, bx - bw / 2 + 1, by - bh / 2 + 2, bw, bh, 11);
+      roundRect(ctx, bx - bw / 2 + 1, by - bh / 2 + 2, bw, bh, 13.5);
       ctx.fill();
 
       // Pill body
@@ -473,7 +473,7 @@
       } else {
         ctx.fillStyle = '#23493a';
       }
-      roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 11);
+      roundRect(ctx, bx - bw / 2, by - bh / 2, bw, bh, 13.5);
       ctx.fill();
 
       ctx.strokeStyle = isTarget ? '#fff3c4' : 'rgba(255,255,255,0.75)';
@@ -618,10 +618,10 @@
 
       // "ME" subtle indicator arrow beneath chair
       if (p.action === 'idle') {
-        ctx.fillStyle = 'rgba(224, 108, 58, 0.9)';
-        ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = 'rgba(224, 108, 58, 0.95)';
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('▲ 你', 0, 26);
+        ctx.fillText('▲ 你', 0, 29);
       }
 
       ctx.rotate(rot);
@@ -721,7 +721,9 @@
       ctx.restore();
 
       // Draw upright label above player for active risky actions
-      if (p.leanDir) {
+      if (p.action === 'skill_eraserRetrieve') {
+        this._drawFloatingLabel(ctx, p.seatX + ox, p.seatY + oy - 36, '🧽 伸手要回橡皮擦…', '#1a8a4b');
+      } else if (p.leanDir) {
         const label =
           p.leanDir === 'back'
             ? '超大動作！'
@@ -730,27 +732,27 @@
             : '偷瞄中...';
         const color = p.leanDir === 'back' ? '#c92a2a' : p.leanDir === 'front' ? '#d97706' : '#1f8a4c';
         ctx.save();
-        ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+        ctx.font = 'bold 15px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = color;
-        ctx.lineWidth = 3.5;
-        ctx.strokeText(label, p.seatX + ox, p.seatY + oy - 30);
-        ctx.fillText(label, p.seatX + ox, p.seatY + oy - 30);
+        ctx.lineWidth = 4;
+        ctx.strokeText(label, p.seatX + ox, p.seatY + oy - 32);
+        ctx.fillText(label, p.seatX + ox, p.seatY + oy - 32);
         ctx.restore();
       } else if (p.action === 'skill_cheatSheet') {
-        this._drawFloatingLabel(ctx, p.seatX, p.seatY - 36, '📄 看小抄中', '#1f7a8c');
+        this._drawFloatingLabel(ctx, p.seatX, p.seatY - 38, '📄 看小抄中', '#1f7a8c');
       } else if (p.action === 'skill_binoculars') {
-        this._drawFloatingLabel(ctx, p.seatX, p.seatY - 36, '🔭 遠距偷看', '#2b59c3');
+        this._drawFloatingLabel(ctx, p.seatX, p.seatY - 38, '🔭 遠距偷看', '#2b59c3');
       }
     }
 
     _drawFloatingLabel(ctx, x, y, text, color) {
       ctx.save();
-      ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
-      const w = ctx.measureText(text).width + 12;
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      const w = ctx.measureText(text).width + 18;
       ctx.fillStyle = color;
-      roundRect(ctx, x - w / 2, y - 10, w, 20, 10);
+      roundRect(ctx, x - w / 2, y - 12.5, w, 25, 12.5);
       ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'center';
@@ -770,9 +772,9 @@
         }
       } else if (teacher.state === 'distracted' && !teacher.speechText) {
         ctx.save();
-        ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+        ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
         ctx.fillText('寫板書中…', teacher.x, teacher.y - 28);
         ctx.restore();
       }
@@ -837,11 +839,11 @@
         roundRect(ctx, -barW / 2 + 1, -35, (barW - 2) * pct, barH - 2, 3);
         ctx.fill();
 
-        ctx.font = 'bold 16px sans-serif';
+        ctx.font = 'bold 20px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = pct > 0.6 ? '#dc2626' : '#d97706';
         const icon = pct > 0.65 ? '!' : '?';
-        ctx.fillText(icon, 0, -44 + Math.sin(time * 16) * 2);
+        ctx.fillText(icon, 0, -45 + Math.sin(time * 16) * 2);
       }
 
       // Speech bubble
@@ -849,10 +851,10 @@
         this._drawBubble(ctx, 0, -56, teacher.speechText, '#ffffff', teacher.suspicion > 50 ? '#dc2626' : '#334155', x);
       } else {
         // Tiny role tag beneath
-        ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(30, 26, 20, 0.72)';
-        ctx.fillText(roleLabel, 0, 28);
+        ctx.fillStyle = 'rgba(30, 26, 20, 0.85)';
+        ctx.fillText(roleLabel, 0, 31);
       }
 
       ctx.restore();
@@ -860,9 +862,9 @@
 
     _drawBubble(ctx, x, y, text, bg, border, worldRefX = null) {
       ctx.save();
-      ctx.font = 'bold 12px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-      const w = ctx.measureText(text).width + 18;
-      const h = 26;
+      ctx.font = 'bold 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      const w = ctx.measureText(text).width + 22;
+      const h = 32;
       const minCenterX = w / 2 + 14;
       const maxCenterX = CANVAS_WIDTH - w / 2 - 14;
 
@@ -876,10 +878,10 @@
 
       // Keep speech bubble cleanly inside canvas width
       ctx.fillStyle = bg;
-      roundRect(ctx, bx - w / 2, y - h / 2, w, h, 8);
+      roundRect(ctx, bx - w / 2, y - h / 2, w, h, 10);
       ctx.fill();
       ctx.strokeStyle = border;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
       ctx.fillStyle = '#1f1d18';
@@ -889,28 +891,64 @@
       ctx.restore();
     }
 
-    _drawEraserProp(ctx, prop) {
+    _drawEraserProp(ctx, prop, time, player) {
+      const cm = prop.targetClassmate;
       ctx.save();
-      if (prop.landed) {
+
+      if (prop.state === 'heldByClassmate') {
+        // Pulsing green/gold ring around the classmate holding the eraser
+        ctx.strokeStyle = `rgba(26, 157, 87, ${0.65 + 0.35 * Math.sin(time * 8)})`;
+        ctx.lineWidth = 4;
+        roundRect(ctx, cm.deskX - 64, cm.deskY - 35, 128, 104, 16);
+        ctx.stroke();
+
+        // Callout bubble with countdown bar
+        const txt = `🧽 撿到了！按4要回 (+${prop.cfg.rewardPoints}分)`;
+        this._drawBubble(ctx, cm.deskX, cm.deskY - 68, txt, '#e6faee', '#1a9d57', null);
+
+        // Countdown bar right under bubble
+        const pct = Math.max(0, prop.holdRemaining / prop.cfg.holdTimeout);
+        const barW = 120;
+        const barX = Math.max(14, Math.min(CANVAS_WIDTH - barW - 14, cm.deskX - barW / 2));
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        roundRect(ctx, barX, cm.deskY - 49, barW, 6, 3);
+        ctx.fill();
+        ctx.fillStyle = pct > 0.35 ? '#1a9d57' : '#e03131';
+        roundRect(ctx, barX, cm.deskY - 49, barW * pct, 6, 3);
+        ctx.fill();
+      } else if (prop.state === 'onGround') {
         const r = 10 + (prop.ripplePhase % 1) * 32;
         const alpha = 1 - (prop.ripplePhase % 1);
-        ctx.strokeStyle = `rgba(220, 90, 120, ${alpha * 0.75})`;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = `rgba(220, 90, 120, ${alpha * 0.8})`;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(prop.x, prop.y, r, 0, Math.PI * 2);
         ctx.stroke();
+        this._drawFloatingLabel(ctx, prop.x, prop.y - 22, '等同學撿起…', '#b85d75');
+      } else if (prop.state === 'retrieving') {
+        // Transfer line back to player
+        ctx.strokeStyle = 'rgba(26, 157, 87, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = -time * 48;
+        ctx.beginPath();
+        ctx.moveTo(cm.deskX, cm.deskY + 4);
+        ctx.lineTo(player.seatX, player.seatY - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
+
+      // Draw pink eraser with blue sleeve
       ctx.translate(prop.x, prop.y);
-      ctx.rotate(prop.landed ? 0.3 : prop.t * 14);
-      // Pink eraser with blue sleeve
+      ctx.rotate(prop.state === 'flying' ? prop.t * 14 : prop.state === 'heldByClassmate' ? Math.sin(time * 6) * 0.12 : 0.25);
       ctx.fillStyle = '#f28ca6';
-      roundRect(ctx, -9, -6, 18, 12, 3);
+      roundRect(ctx, -11, -7, 22, 14, 3);
       ctx.fill();
       ctx.fillStyle = '#4f86c6';
-      ctx.fillRect(-3, -6, 8, 12);
+      ctx.fillRect(-4, -7, 10, 14);
       ctx.strokeStyle = '#6b3e4b';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-9, -6, 18, 12);
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(-11, -7, 22, 14);
       ctx.restore();
     }
 
