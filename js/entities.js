@@ -1,0 +1,412 @@
+(function () {
+  window.CheatGame = window.CheatGame || {};
+  const { LAYOUT, SKILLS, PATROL_PATHS } = window.CheatGame.CONFIG;
+
+  function randRange(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  class Player {
+    constructor() {
+      this.seatX = LAYOUT.deskCols[LAYOUT.playerCol];
+      this.seatY = LAYOUT.deskRows[LAYOUT.playerRow] + LAYOUT.studentOffsetY;
+      this.reset();
+    }
+
+    reset() {
+      this.x = this.seatX;
+      this.y = this.seatY;
+      this.hp = 100;
+      this.maxHp = 100;
+      this.score = 0;
+      this.action = 'idle'; // idle | peek_left | peek_right | peek_front | peek_back | skill_cheatSheet | skill_binoculars | skill_restroom
+      this.leanProgress = 0;
+      this.leanDir = null;
+      this.graceTimer = 0;
+      this.caughtCount = 0;
+      this.writePhase = 0;
+      this.restroomTimer = 0;
+      this.restroomPhase = 'none'; // toDoor | studying | toSeat
+      this.restroomAwarded = 0;
+      this.skillStates = {
+        cheatSheet: { usesLeft: SKILLS.cheatSheet.maxUses, cooldown: 0, activeTimer: 0 },
+        binoculars: { usesLeft: SKILLS.binoculars.maxUses, cooldown: 0, activeTimer: 0 },
+        restroom: { usesLeft: SKILLS.restroom.maxUses, cooldown: 0, activeTimer: 0 },
+        eraser: { usesLeft: SKILLS.eraser.maxUses, cooldown: 0, activeTimer: 0 }
+      };
+      this.binoTargetX = LAYOUT.deskCols[0];
+      this.binoTargetY = LAYOUT.deskRows[0];
+    }
+
+    isInvulnerable() {
+      return this.graceTimer > 0 || this.action === 'skill_restroom';
+    }
+
+    getActivePeekDir() {
+      if (this.action.startsWith('peek_')) {
+        return this.action.slice(5);
+      }
+      return null;
+    }
+
+    update(dt) {
+      if (this.graceTimer > 0) {
+        this.graceTimer = Math.max(0, this.graceTimer - dt);
+      }
+
+      // Skill cooldowns
+      Object.keys(this.skillStates).forEach((key) => {
+        const st = this.skillStates[key];
+        if (st.cooldown > 0) {
+          st.cooldown = Math.max(0, st.cooldown - dt);
+        }
+      });
+
+      this.writePhase += dt * (this.action === 'idle' ? 6 : 12);
+
+      // Lean animation
+      const peekDir = this.getActivePeekDir();
+      if (peekDir) {
+        this.leanDir = peekDir;
+        this.leanProgress = Math.min(1, this.leanProgress + dt * 7.5);
+      } else {
+        this.leanProgress = Math.max(0, this.leanProgress - dt * 8.5);
+        if (this.leanProgress === 0) {
+          this.leanDir = null;
+        }
+      }
+    }
+  }
+
+  class Classmate {
+    constructor(col, row, opts = {}) {
+      this.col = col;
+      this.row = row;
+      this.deskX = LAYOUT.deskCols[col];
+      this.deskY = LAYOUT.deskRows[row];
+      this.x = this.deskX;
+      this.y = this.deskY + LAYOUT.studentOffsetY;
+      this.dirKey = opts.dirKey || null;
+      this.maxPoints = opts.points || 0;
+      this.remainingPoints = opts.points || 0;
+      this.isGenius = Boolean(opts.isGenius);
+      this.hairColor = opts.hairColor || '#322923';
+      this.shirtColor = opts.shirtColor || '#5e81ac';
+      this.writePhase = Math.random() * Math.PI * 2;
+      this.notifiedEmpty = false;
+      this.label = opts.label || '';
+    }
+
+    isAdjacent() {
+      return this.dirKey !== null;
+    }
+
+    update(dt) {
+      this.writePhase += dt * (this.isGenius ? 9 : 4.8);
+    }
+  }
+
+  class PodiumTeacher {
+    constructor(cfg) {
+      this.cfg = cfg;
+      this.x = LAYOUT.podium.cx;
+      this.y = LAYOUT.podium.cy + 12;
+      this.coneRange = cfg.coneRange;
+      this.coneHalfAngle = cfg.coneHalfAngle;
+      this.baseDetectRate = cfg.baseDetectRate;
+      this.facingAngle = -Math.PI / 2; // Starts looking at chalkboard
+      this.targetAngle = -Math.PI / 2;
+      this.state = 'distracted'; // distracted | warning | scanning | staring | eraserDistracted
+      this.stateTimer = randRange(cfg.distractedRange[0], cfg.distractedRange[1]);
+      this.suspicion = 0;
+      this.speechText = '';
+      this.speechTimer = 0;
+      this.sweepPhase = Math.random() * Math.PI * 2;
+      this.warningFlash = 0;
+      this.prevState = 'distracted';
+    }
+
+    say(text, duration = 2.0) {
+      this.speechText = text;
+      this.speechTimer = duration;
+    }
+
+    distractWithEraser(eraserX, eraserY, duration) {
+      this.prevState = this.state;
+      this.state = 'eraserDistracted';
+      this.stateTimer = duration;
+      this.targetAngle = Math.atan2(eraserY - this.y, eraserX - this.x);
+      this.suspicion = Math.max(0, this.suspicion - 35);
+      this.say('「嗯？哪裡掉東西？」', 2.2);
+    }
+
+    isVisionActive() {
+      return this.state === 'scanning' || this.state === 'staring';
+    }
+
+    update(dt) {
+      if (this.speechTimer > 0) {
+        this.speechTimer = Math.max(0, this.speechTimer - dt);
+        if (this.speechTimer === 0) this.speechText = '';
+      }
+
+      this.stateTimer -= dt;
+
+      if (this.state === 'eraserDistracted') {
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 6);
+        if (this.stateTimer <= 0) {
+          this.state = 'distracted';
+          this.stateTimer = randRange(1.4, 2.2);
+        }
+        return;
+      }
+
+      if (this.state === 'distracted') {
+        // Slowly face chalkboard / look down at notes
+        this.targetAngle = -Math.PI / 2 + Math.sin(performance.now() * 0.0012) * 0.28;
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 4.5);
+        if (this.stateTimer <= 0) {
+          this.state = 'warning';
+          this.stateTimer = this.cfg.warningTime;
+          this.warningFlash = 0;
+        }
+      } else if (this.state === 'warning') {
+        this.warningFlash += dt * 12;
+        this.targetAngle = Math.PI / 2;
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 3.8);
+        if (this.stateTimer <= 0) {
+          if (Math.random() < this.cfg.stareChance) {
+            this.state = 'staring';
+            this.stateTimer = randRange(1.8, 2.5);
+            this.targetAngle = Math.PI / 2;
+          } else {
+            this.state = 'scanning';
+            this.stateTimer = randRange(this.cfg.scanDuration[0], this.cfg.scanDuration[1]);
+            this.sweepPhase = Math.random() * Math.PI * 2;
+          }
+        }
+      } else if (this.state === 'scanning') {
+        this.sweepPhase += dt * this.cfg.scanSpeed;
+        // Sweep across classroom left to right
+        this.targetAngle = Math.PI / 2 + Math.sin(this.sweepPhase) * 0.92;
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 5.2);
+        if (this.stateTimer <= 0) {
+          this.state = 'distracted';
+          this.stateTimer = randRange(this.cfg.distractedRange[0], this.cfg.distractedRange[1]);
+        }
+      } else if (this.state === 'staring') {
+        // Focused center stare with subtle breathing
+        this.targetAngle = Math.PI / 2 + Math.sin(performance.now() * 0.0025) * 0.09;
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 6.5);
+        if (this.stateTimer <= 0) {
+          this.state = 'distracted';
+          this.stateTimer = randRange(this.cfg.distractedRange[0], this.cfg.distractedRange[1]);
+        }
+      }
+    }
+  }
+
+  class AisleTeacher {
+    constructor(cfg, index = 0) {
+      this.cfg = cfg;
+      this.index = index;
+      this.path = PATROL_PATHS[cfg.pathKey];
+      this.dirSign = 1;
+      this.waypointIdx = cfg.startIndex % this.path.length;
+      const startPt = this.path[this.waypointIdx];
+      this.x = startPt.x;
+      this.y = startPt.y;
+      this.nextIdx = (this.waypointIdx + this.dirSign + this.path.length) % this.path.length;
+      this.speed = cfg.speed;
+      this.coneRange = cfg.coneRange;
+      this.coneHalfAngle = cfg.coneHalfAngle;
+      this.baseDetectRate = cfg.baseDetectRate;
+      const np = this.path[this.nextIdx];
+      this.facingAngle = Math.atan2(np.y - this.y, np.x - this.x);
+      this.targetAngle = this.facingAngle;
+      this.state = 'patrol'; // patrol | pauseLook | eraserDistracted
+      this.stateTimer = 0;
+      this.suspicion = 0;
+      this.speechText = '';
+      this.speechTimer = 0;
+      this.walkPhase = Math.random() * Math.PI * 2;
+      this.lastCheckY = -999;
+    }
+
+    say(text, duration = 2.0) {
+      this.speechText = text;
+      this.speechTimer = duration;
+    }
+
+    distractWithEraser(eraserX, eraserY, duration) {
+      this.state = 'eraserDistracted';
+      this.stateTimer = duration;
+      this.targetAngle = Math.atan2(eraserY - this.y, eraserX - this.x);
+      this.suspicion = Math.max(0, this.suspicion - 40);
+      this.say('「誰掉橡皮擦？」', 2.2);
+    }
+
+    isVisionActive() {
+      return true;
+    }
+
+    update(dt) {
+      if (this.speechTimer > 0) {
+        this.speechTimer = Math.max(0, this.speechTimer - dt);
+        if (this.speechTimer === 0) this.speechText = '';
+      }
+
+      if (this.state === 'eraserDistracted' || this.state === 'pauseLook') {
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 6.5);
+        this.stateTimer -= dt;
+        if (this.stateTimer <= 0) {
+          this.state = 'patrol';
+        }
+        return;
+      }
+
+      // Patrol toward next waypoint
+      const target = this.path[this.nextIdx];
+      const dx = target.x - this.x;
+      const dy = target.y - this.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 4) {
+        this.x = target.x;
+        this.y = target.y;
+        this.waypointIdx = this.nextIdx;
+        if (Math.random() < this.cfg.reverseChance) {
+          this.dirSign *= -1;
+        }
+        this.nextIdx = (this.waypointIdx + this.dirSign + this.path.length) % this.path.length;
+        this.lastCheckY = -999;
+
+        // Slight chance to glance toward center of classroom at corners
+        if (Math.random() < this.cfg.pauseChance * 0.7) {
+          this.state = 'pauseLook';
+          this.stateTimer = randRange(this.cfg.pauseDuration[0], this.cfg.pauseDuration[1]);
+          this.targetAngle = Math.atan2(LAYOUT.deskRows[1] + 20 - this.y, LAYOUT.deskCols[1] - this.x);
+        }
+      } else {
+        const step = Math.min(dist, this.speed * dt);
+        this.x += (dx / dist) * step;
+        this.y += (dy / dist) * step;
+        this.walkPhase += dt * 8.5;
+        this.targetAngle = Math.atan2(dy, dx);
+        const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+        this.facingAngle += diff * Math.min(1, dt * 7);
+
+        // When passing alongside the player's desk row (y ~ 385) in inner aisles, occasionally turn & inspect!
+        const inInnerAisle = Math.abs(this.x - 355) < 12 || Math.abs(this.x - 605) < 12;
+        if (inInnerAisle && Math.abs(this.y - 385) < 18 && Math.abs(this.y - this.lastCheckY) > 100) {
+          this.lastCheckY = this.y;
+          if (Math.random() < this.cfg.pauseChance) {
+            this.state = 'pauseLook';
+            this.stateTimer = randRange(this.cfg.pauseDuration[0], this.cfg.pauseDuration[1]);
+            this.targetAngle = Math.atan2(395 - this.y, 480 - this.x);
+          }
+        }
+      }
+    }
+  }
+
+  class FloatingText {
+    constructor(x, y, text, color = '#1f8a4c', size = 16, life = 1.0) {
+      this.x = x;
+      this.y = y;
+      this.text = text;
+      this.color = color;
+      this.size = size;
+      this.life = life;
+      this.maxLife = life;
+      this.vy = -38;
+    }
+
+    update(dt) {
+      this.y += this.vy * dt;
+      this.vy *= 0.96;
+      this.life -= dt;
+      return this.life > 0;
+    }
+  }
+
+  class Particle {
+    constructor(x, y, color = '#f5b942', life = 0.55) {
+      this.x = x;
+      this.y = y;
+      const a = Math.random() * Math.PI * 2;
+      const sp = 28 + Math.random() * 55;
+      this.vx = Math.cos(a) * sp;
+      this.vy = Math.sin(a) * sp - 15;
+      this.color = color;
+      this.radius = 2.5 + Math.random() * 2.5;
+      this.life = life;
+      this.maxLife = life;
+    }
+
+    update(dt) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.life -= dt;
+      return this.life > 0;
+    }
+  }
+
+  class EraserProp {
+    constructor(startX, startY, targetX, targetY) {
+      this.startX = startX;
+      this.startY = startY;
+      this.targetX = targetX;
+      this.targetY = targetY;
+      this.x = startX;
+      this.y = startY;
+      this.t = 0;
+      this.flyDuration = 0.42;
+      this.life = 3.6;
+      this.landed = false;
+      this.ripplePhase = 0;
+    }
+
+    update(dt) {
+      if (!this.landed) {
+        this.t += dt / this.flyDuration;
+        if (this.t >= 1) {
+          this.t = 1;
+          this.landed = true;
+        }
+        const arc = Math.sin(this.t * Math.PI) * 58;
+        this.x = this.startX + (this.targetX - this.startX) * this.t;
+        this.y = this.startY + (this.targetY - this.startY) * this.t - arc;
+      } else {
+        this.x = this.targetX;
+        this.y = this.targetY;
+        this.ripplePhase += dt * 3.8;
+      }
+      this.life -= dt;
+      return this.life > 0;
+    }
+  }
+
+  window.CheatGame.Entities = {
+    Player,
+    Classmate,
+    PodiumTeacher,
+    AisleTeacher,
+    FloatingText,
+    Particle,
+    EraserProp,
+    normalizeAngle
+  };
+})();
