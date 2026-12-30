@@ -7,6 +7,7 @@
       this.muted = false;
       this.lastWriteTick = 0;
       this.lastAlertTick = 0;
+      this.lastHeartbeat = 0;
     }
 
     init() {
@@ -99,7 +100,75 @@
         this._playTone(220, 110, 0.055, 'triangle', 0.13);
         this._playTone(240, 115, 0.055, 'triangle', 0.13, 0.12);
         this._playTone(260, 125, 0.06, 'triangle', 0.11, 0.26);
+      } else if (skillKey === 'candy') {
+        this._playTone(580, 920, 0.09, 'sine', 0.09);
+        this._playTone(880, 1180, 0.12, 'triangle', 0.08, 0.08);
+      } else if (skillKey === 'paperBall') {
+        this._playTone(460, 720, 0.12, 'triangle', 0.07);
+        this._playTone(680, 420, 0.1, 'sine', 0.06, 0.1);
+      } else if (skillKey === 'phoneSnap') {
+        this._playTone(1300, 620, 0.04, 'triangle', 0.07);
+        this._playTone(900, 1150, 0.06, 'sine', 0.05, 0.06);
+      } else if (skillKey === 'corrTape') {
+        this._playTone(620, 520, 0.06, 'triangle', 0.08);
+        this._playTone(760, 860, 0.07, 'sine', 0.07, 0.07);
       }
+    }
+
+    playShutterFail() {
+      this.init();
+      this._playTone(1850, 260, 0.09, 'sawtooth', 0.17);
+      this._playTone(920, 140, 0.14, 'square', 0.14, 0.04);
+      this._playTone(300, 110, 0.22, 'sawtooth', 0.12, 0.1);
+    }
+
+    playHeartbeat(intensity) {
+      if (this.muted || !this.ctx) return;
+      const nowMs = performance.now();
+      const interval = Math.max(320, 760 - intensity * 420);
+      if (nowMs - this.lastHeartbeat < interval) return;
+      this.lastHeartbeat = nowMs;
+      const vol = 0.07 + intensity * 0.09;
+      this._playTone(88, 52, 0.1, 'sine', vol);
+      this._playTone(78, 48, 0.11, 'sine', vol * 0.8, 0.14);
+    }
+
+    playDodge() {
+      this.init();
+      this._playTone(587.33, 783.99, 0.1, 'triangle', 0.1);
+      this._playTone(880, 1174.66, 0.16, 'sine', 0.1, 0.08);
+    }
+
+    playChairKick() {
+      this.init();
+      this._playTone(165, 95, 0.07, 'triangle', 0.12);
+      this._playTone(190, 110, 0.07, 'triangle', 0.1, 0.11);
+    }
+
+    playEvent(type) {
+      this.init();
+      if (type === 'broadcast') {
+        // PA ding-dong chime
+        this._playTone(659.25, 659.25, 0.28, 'sine', 0.11);
+        this._playTone(523.25, 523.25, 0.36, 'sine', 0.11, 0.26);
+      } else if (type === 'blackout') {
+        this._playTone(280, 58, 0.45, 'sawtooth', 0.09);
+      } else if (type === 'lightsBackOn') {
+        this._playTone(220, 560, 0.2, 'triangle', 0.09);
+      } else if (type === 'dean') {
+        this._playTone(170, 120, 0.25, 'sawtooth', 0.1);
+        this._playTone(140, 95, 0.32, 'square', 0.08, 0.15);
+      } else if (type === 'sneeze') {
+        this._playTone(520, 1150, 0.09, 'sawtooth', 0.09);
+        this._playTone(900, 180, 0.18, 'sawtooth', 0.12, 0.08);
+      }
+    }
+
+    playAchievement() {
+      this.init();
+      this._playTone(587.33, 587.33, 0.12, 'triangle', 0.1);
+      this._playTone(739.99, 739.99, 0.14, 'triangle', 0.1, 0.1);
+      this._playTone(1046.5, 1046.5, 0.26, 'sine', 0.12, 0.2);
     }
 
     playNeighborDone() {

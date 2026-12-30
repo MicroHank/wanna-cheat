@@ -64,9 +64,15 @@
         this._drawSoundWaves(ctx, state.soundWaves);
       }
 
-      // 5. Eraser prop (if active)
+      // 5. Eraser, candy, and paper-ball props (if active)
       if (state.eraserProp) {
         this._drawEraserProp(ctx, state.eraserProp, state.time, state.player);
+      }
+      if (state.candyProp) {
+        this._drawCandyProp(ctx, state.candyProp);
+      }
+      if (state.paperBallProp) {
+        this._drawPaperBallProp(ctx, state.paperBallProp, state.time);
       }
 
       // 6. Gaze lines for peeking / binoculars
@@ -80,8 +86,8 @@
         if (cm.isAdjacent()) {
           const isTarget = state.player.getActivePeekDir() === cm.dirKey;
           const isHover = state.hoverDir === cm.dirKey;
-          this._drawNeighborBadge(ctx, cm, isTarget, isHover);
-        } else if (cm.row === 0 && state.player.action === 'skill_binoculars') {
+          this._drawNeighborBadge(ctx, cm, isTarget, isHover, state.player.crossChecked);
+        } else if (cm.row === 0 && (state.player.action === 'skill_binoculars' || state.paperBallProp)) {
           this._drawDistantTargetRing(ctx, cm, state.time);
         }
       });
@@ -93,12 +99,15 @@
       state.aisleTeachers.forEach((t) => {
         this._drawAisleTeacher(ctx, t, state.time);
       });
+      if (state.dean) {
+        this._drawDean(ctx, state.dean, state.time);
+      }
 
       // 10. Particles & floating texts
       this._drawParticles(ctx, state.particles);
       this._drawFloatingTexts(ctx, state.floatingTexts);
 
-      // 11. Subtle alert red vignette & hit flash
+      // 11. Blackout / final rush / camera flash / alert vignette / game over stamp
       this._drawScreenEffects(ctx, state);
 
       ctx.restore();
@@ -249,16 +258,23 @@
       const teachers = [];
       if (state.podiumTeacher) teachers.push(state.podiumTeacher);
       state.aisleTeachers.forEach((t) => teachers.push(t));
+      if (state.dean) teachers.push(state.dean);
 
       const playerExtraAngle = state.currentExtraAngle || 0;
+      const rangeMult = state.blackout ? 0.55 : 1.0;
 
       teachers.forEach((t) => {
         if (!t.isVisionActive()) return;
         const suspRatio = Math.min(1, t.suspicion / 100);
         const halfAngle = t.coneHalfAngle + playerExtraAngle * 0.3;
+        const coneRange = t.coneRange * rangeMult;
 
-        const grad = ctx.createRadialGradient(t.x, t.y, 12, t.x, t.y, t.coneRange);
-        if (suspRatio > 0.55) {
+        const grad = ctx.createRadialGradient(t.x, t.y, 12, t.x, t.y, coneRange);
+        if (t === state.dean) {
+          grad.addColorStop(0, 'rgba(185, 28, 28, 0.52)');
+          grad.addColorStop(0.7, 'rgba(220, 38, 38, 0.25)');
+          grad.addColorStop(1, 'rgba(220, 38, 38, 0.03)');
+        } else if (suspRatio > 0.55) {
           grad.addColorStop(0, `rgba(235, 58, 48, ${0.42 + suspRatio * 0.16})`);
           grad.addColorStop(0.7, `rgba(240, 92, 54, ${0.22 + suspRatio * 0.1})`);
           grad.addColorStop(1, 'rgba(240, 92, 54, 0.02)');
@@ -275,7 +291,7 @@
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(t.x, t.y);
-        ctx.arc(t.x, t.y, t.coneRange, t.facingAngle - halfAngle, t.facingAngle + halfAngle);
+        ctx.arc(t.x, t.y, coneRange, t.facingAngle - halfAngle, t.facingAngle + halfAngle);
         ctx.closePath();
         ctx.fillStyle = grad;
         ctx.fill();
@@ -469,26 +485,44 @@
         ctx.fill();
       }
 
-      // Head
+      // Head (resting forward on desk if sleeping)
+      const headY = cm.isSleeping ? -18 : -1;
       ctx.fillStyle = '#f6cfa9';
       ctx.beginPath();
-      ctx.arc(0, -1, 13.5, 0, Math.PI * 2);
+      ctx.arc(0, headY, 13.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Hair cap covering back of head, leaving forehead/eyes facing desk (-y)
       ctx.fillStyle = cm.hairColor;
       ctx.beginPath();
-      ctx.arc(0, 1.5, 13.5, -0.08 * Math.PI, 1.08 * Math.PI, false);
-      ctx.quadraticCurveTo(0, -1, 13.5, 0);
+      ctx.arc(0, headY + 2.5, 13.5, -0.08 * Math.PI, 1.08 * Math.PI, false);
+      ctx.quadraticCurveTo(0, headY, 13.5, headY + 1);
       ctx.closePath();
       ctx.fill();
 
-      // Subtle desk-facing eyes
-      ctx.fillStyle = '#2b211a';
-      ctx.beginPath();
-      ctx.arc(-4.5, -7.5, 1.5, 0, Math.PI * 2);
-      ctx.arc(4.5, -7.5, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (cm.isSleeping) {
+        const zOff = (time * 18) % 14;
+        ctx.fillStyle = '#3477c6';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Zzz', 18, -28 - zOff * 0.5);
+      } else {
+        // Subtle desk-facing eyes
+        ctx.fillStyle = '#2b211a';
+        ctx.beginPath();
+        ctx.arc(-4.5, headY - 6.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(4.5, headY - 6.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bribed candy lookout aura
+      if (cm.lookoutTimer > 0) {
+        ctx.strokeStyle = `rgba(14, 165, 233, ${0.65 + 0.3 * Math.sin(time * 8)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -1, 21 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Glasses glint on genius
       if (cm.isGenius) {
@@ -555,7 +589,7 @@
       }
     }
 
-    _drawNeighborBadge(ctx, cm, isTarget, isHover) {
+    _drawNeighborBadge(ctx, cm, isTarget, isHover, crossChecked) {
       const cfg = DIRECTIONS[cm.dirKey];
       const pts = Math.ceil(Math.max(0, cm.remainingPoints));
       const isDone = pts <= 0;
@@ -567,23 +601,39 @@
       if (cm.dirKey === 'back') by = cm.deskY + 72;
 
       const isShielded = cm.isShielded();
+      const pIcon =
+        cm.personality === 'buddy'
+          ? '🤝'
+          : cm.personality === 'snitch'
+          ? '🚨'
+          : cm.personality === 'clumsy'
+          ? crossChecked
+            ? '✓'
+            : '🤪'
+          : cm.personality === 'sleepy'
+          ? cm.isSleeping
+            ? '💤'
+            : '😪'
+          : '';
       const text = isDone
         ? `${cfg.shortLabel} · 已抄完`
         : isShielded
         ? `🚫 遮住 ${Math.ceil(cm.shieldTimer)}s`
+        : cm.lookoutTimer > 0
+        ? `🍬 把風 ${pts}分`
         : cm.isGenius
-        ? `⭐ ${cfg.shortLabel} ${pts}分`
-        : `${cfg.shortLabel}[${cfg.hotkey}] ${pts}分`;
+        ? `⭐ ${pIcon}${pts}分`
+        : `${pIcon}${cfg.shortLabel} ${pts}分`;
 
       ctx.save();
-      ctx.font = 'bold 15px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold 14px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       const tw = ctx.measureText(text).width;
-      const bw = tw + 20;
-      const bh = 27;
+      const bw = tw + 18;
+      const bh = 26;
 
       // Shadow
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      roundRect(ctx, bx - bw / 2 + 1, by - bh / 2 + 2, bw, bh, 13.5);
+      roundRect(ctx, bx - bw / 2 + 1, by - bh / 2 + 2, bw, bh, 13);
       ctx.fill();
 
       // Pill body
@@ -591,6 +641,8 @@
         ctx.fillStyle = '#8b8579';
       } else if (isShielded) {
         ctx.fillStyle = '#c92a2a';
+      } else if (cm.lookoutTimer > 0) {
+        ctx.fillStyle = '#0284c7';
       } else if (isTarget) {
         ctx.fillStyle = '#d97706';
       } else if (cm.isGenius) {
@@ -845,11 +897,42 @@
       ctx.arc(0, 1.5, 14.2, Math.PI * 0.2, Math.PI * 0.8);
       ctx.stroke();
 
+      // Cool victory sunglasses when hitting 100 pts!
+      if (p.sunglasses) {
+        ctx.fillStyle = '#111827';
+        roundRect(ctx, -11, -11.5, 9.5, 6.5, 2);
+        ctx.fill();
+        roundRect(ctx, 1.5, -11.5, 9.5, 6.5, 2);
+        ctx.fill();
+        ctx.fillRect(-1.5, -9.5, 3, 2);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-9, -10.5, 3, 2);
+        ctx.fillRect(3.5, -10.5, 3, 2);
+      }
+
       ctx.restore();
+
+      // Nervous blue sweat drops when teacher suspicion is high
+      if (state.maxSuspicion > 55 && p.action !== 'skill_restroom') {
+        const dropY = (p.sweatPhase % 1) * 14;
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(p.seatX + ox + 19, p.seatY + oy - 14 + dropY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Relief sigh puff after narrow escape
+      if (p.sighTimer > 0) {
+        this._drawBubble(ctx, p.seatX, p.seatY - 40, '😮‍💨 呼～好險！', '#eff6ff', '#0284c7', null);
+      }
 
       // Draw upright label above player for active risky actions
       if (p.action === 'skill_eraserRetrieve') {
         this._drawFloatingLabel(ctx, p.seatX + ox, p.seatY + oy - 36, '🧽 伸手要回橡皮擦…', '#1a8a4b');
+      } else if (p.action === 'skill_corrTape') {
+        this._drawFloatingLabel(ctx, p.seatX + ox, p.seatY + oy - 36, '🖊️ 借立可帶掩護中', '#0f766e');
       } else if (p.leanDir) {
         const label =
           p.leanDir === 'back'
@@ -909,6 +992,10 @@
 
     _drawAisleTeacher(ctx, teacher, time) {
       this._drawTeacherAvatar(ctx, teacher.x, teacher.y, teacher.facingAngle, '#6c3448', '走道老師', teacher, time);
+    }
+
+    _drawDean(ctx, dean, time) {
+      this._drawTeacherAvatar(ctx, dean.x, dean.y, dean.facingAngle, '#111827', '教官巡堂', dean, time);
     }
 
     _drawTeacherAvatar(ctx, x, y, angle, coatColor, roleLabel, teacher, time) {
@@ -1079,6 +1166,47 @@
       ctx.restore();
     }
 
+    _drawCandyProp(ctx, prop) {
+      ctx.save();
+      ctx.translate(prop.x, prop.y);
+      ctx.rotate(prop.t * 10);
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🍬', 0, 0);
+      ctx.restore();
+    }
+
+    _drawPaperBallProp(ctx, prop, time) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(prop.startX, prop.startY);
+      ctx.lineTo(prop.targetClassmate.deskX, prop.targetClassmate.deskY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (prop.state === 'writing') {
+        this._drawFloatingLabel(ctx, prop.x, prop.y - 28, '✍️ 學霸寫紙條中…', '#2563eb');
+      }
+      ctx.translate(prop.x, prop.y);
+      ctx.rotate(time * 9);
+      ctx.fillStyle = '#fffdf8';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✈️', 0, 0);
+      ctx.restore();
+    }
+
     _drawSoundWaves(ctx, soundWaves) {
       soundWaves.forEach((sw) => {
         const alpha = Math.max(0, sw.life / sw.maxLife);
@@ -1124,6 +1252,21 @@
     }
 
     _drawScreenEffects(ctx, state) {
+      // Blackout darkness overlay with soft warning flash in final 1s
+      if (state.blackout) {
+        const flicker = state.blackoutWarning && Math.floor(state.time * 12) % 2 === 0 ? 0.35 : 0.72;
+        ctx.fillStyle = `rgba(12, 18, 28, ${flicker})`;
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      }
+
+      // Final 20s adrenaline rush warm crimson pulse
+      if (state.finalRush) {
+        const pulse = 0.08 + 0.07 * Math.sin(state.time * 10);
+        ctx.strokeStyle = `rgba(234, 88, 12, ${pulse * 3})`;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, CANVAS_WIDTH - 10, CANVAS_HEIGHT - 10);
+      }
+
       // Alert border vignette when any teacher suspicion is high
       if (state.maxSuspicion > 30) {
         const strength = Math.min(0.45, ((state.maxSuspicion - 30) / 70) * 0.45);
@@ -1146,6 +1289,31 @@
       if (state.hitFlash > 0) {
         ctx.fillStyle = `rgba(220, 38, 38, ${state.hitFlash * 0.38})`;
         ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      }
+
+      // White shutter flash on phoneSnap fail
+      if (state.cameraFlash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.cameraFlash * 0.85})`;
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      }
+
+      // Giant red exam stamp on gameover by HP zero
+      if (state.isGameOverByHp) {
+        ctx.save();
+        ctx.translate(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+        ctx.rotate(-0.22);
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+        ctx.lineWidth = 8;
+        roundRect(ctx, -140, -52, 280, 104, 16);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+        ctx.fill();
+        ctx.font = '900 42px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#dc2626';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('記大過 · 0分', 0, 2);
+        ctx.restore();
       }
     }
   }

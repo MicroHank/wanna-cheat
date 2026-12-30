@@ -82,11 +82,32 @@
     }
   };
 
+  const PERSONALITIES = {
+    normal: { key: 'normal', icon: '', name: '普通', guardMult: 1.0, shieldAdd: 0, tattleMult: 1.0 },
+    buddy: { key: 'buddy', icon: '🤝', name: '好麻吉', guardMult: 0.35, shieldAdd: -1.5, tattleMult: 1.5 },
+    snitch: { key: 'snitch', icon: '🚨', name: '風紀', guardMult: 1.6, shieldAdd: 1.5, tattleMult: 0.65 },
+    clumsy: { key: 'clumsy', icon: '🤪', name: '豬隊友', guardMult: 0.8, shieldAdd: 0, tattleMult: 1.1, trapChance: 0.22 },
+    sleepy: {
+      key: 'sleepy',
+      icon: '💤',
+      name: '睡神',
+      guardMult: 0.9,
+      shieldAdd: 0,
+      tattleMult: 1.2,
+      awakeRange: [7.5, 11.5],
+      sleepRange: [5.5, 7.5],
+      snoreSuspicion: 14
+    }
+  };
+
   const SKILLS = {
     cheatSheet: {
       key: 'cheatSheet',
       hotkey: '1',
+      icon: '📄',
       name: '拿出小抄',
+      shortDesc: '怕走道老師',
+      longDesc: '藏在桌緣偷抄，講台老師不易發現，但怕走道老師。',
       duration: 4.0,
       pointsPerSec: 2.3,
       maxUses: 1,
@@ -99,7 +120,10 @@
     binoculars: {
       key: 'binoculars',
       hotkey: '2',
+      icon: '🔭',
       name: '望遠鏡',
+      shortDesc: '偷看遠處學霸',
+      longDesc: '遠距偷看前排角落學霸，加分快但超級顯眼。',
       duration: 4.0,
       pointsPerSec: 3.1,
       maxUses: 1,
@@ -112,7 +136,10 @@
     restroom: {
       key: 'restroom',
       hotkey: '3',
+      icon: '🚻',
       name: '假裝上廁所',
+      shortDesc: '無敵偷看課本',
+      longDesc: '懷疑度低時可溜出教室背課本，期間完全無敵。',
       walkOutTime: 1.2,
       studyTime: 3.4,
       walkBackTime: 1.2,
@@ -124,7 +151,10 @@
     eraser: {
       key: 'eraser',
       hotkey: '4',
+      icon: '🧽',
       name: '掉橡皮擦',
+      shortDesc: '撿起後要回得分',
+      longDesc: '掉給同學撿起寫答案，再按一次要回來才得分。',
       maxUses: 2,
       cooldown: 15.0,
       flyDuration: 0.42,
@@ -139,7 +169,10 @@
     decoy: {
       key: 'decoy',
       hotkey: '5',
+      icon: '🙋',
       name: '同學打掩護',
+      shortDesc: '引開一位老師',
+      longDesc: '請角落同學舉手問問題，引開一位監考老師。',
       maxUses: 1,
       cooldown: 18.0,
       aisleDistractTime: 4.2,
@@ -148,7 +181,10 @@
     tapSignal: {
       key: 'tapSignal',
       hotkey: '6',
+      icon: '✊',
       name: '敲桌暗號',
+      shortDesc: '推近考卷1.55x',
+      longDesc: '解除同學遮卷並加速抄寫，但老師會聽到聲響。',
       duration: 5.0,
       copyBoostMult: 1.55,
       suspicionReduceMult: 0.85,
@@ -156,7 +192,73 @@
       noiseRange: 420,
       maxUses: 2,
       cooldown: 16.0
+    },
+    candy: {
+      key: 'candy',
+      hotkey: '',
+      icon: '🍬',
+      name: '糖果賄賂',
+      shortDesc: '解遮卷＋幫把風',
+      longDesc: '丟給鄰座解除遮卷，8.5秒內不遮並幫你把風降懷疑！',
+      maxUses: 2,
+      cooldown: 14.0,
+      lookoutDuration: 8.5,
+      suspicionReduce: 0.7,
+      flyDuration: 0.38
+    },
+    paperBall: {
+      key: 'paperBall',
+      hotkey: '',
+      icon: '✈️',
+      name: '丟紙團',
+      shortDesc: '高分但會攔截',
+      longDesc: '傳紙條給遠處學霸換 +16 分，經過老師會被空中沒收！',
+      maxUses: 2,
+      cooldown: 15.0,
+      flyOutTime: 1.25,
+      writeTime: 1.5,
+      flyBackTime: 1.25,
+      rewardPoints: 16,
+      interceptDamage: 35,
+      interceptRadius: 50
+    },
+    phoneSnap: {
+      key: 'phoneSnap',
+      hotkey: '',
+      icon: '📱',
+      name: '手機偷拍',
+      shortDesc: '瞬+16怕快門聲',
+      longDesc: '一鍵瞬拿 +16 分，但 25% 機率忘關快門聲驚動全場！',
+      maxUses: 1,
+      cooldown: 18.0,
+      rewardPoints: 16,
+      shutterFailChance: 0.25,
+      shutterSuspicion: 45
+    },
+    corrTape: {
+      key: 'corrTape',
+      hotkey: '',
+      icon: '🖊️',
+      name: '借立可帶',
+      shortDesc: '首用合法偷瞄',
+      longDesc: '第1次合法借立可帶順便偷抄零懷疑，第2次會被起疑！',
+      maxUses: 2,
+      cooldown: 15.0,
+      duration: 4.0,
+      pointsPerSec: 3.6,
+      firstSuspMult: 0.0,
+      secondSuspMult: 1.25,
+      secondInstantSusp: 20,
+      catchDamage: 30
     }
+  };
+
+  const DEFAULT_LOADOUT = ['cheatSheet', 'eraser', 'decoy', 'tapSignal', 'candy', 'phoneSnap'];
+
+  const LOADOUT_PRESETS = {
+    balanced: { label: '⚖️ 均衡推薦', skills: ['cheatSheet', 'restroom', 'eraser', 'decoy', 'tapSignal', 'candy'] },
+    social: { label: '🤝 社交賄賂流', skills: ['eraser', 'decoy', 'tapSignal', 'candy', 'corrTape', 'paperBall'] },
+    gambler: { label: '🎰 高風險賭徒流', skills: ['binoculars', 'restroom', 'paperBall', 'phoneSnap', 'corrTape', 'decoy'] }
   };
 
   // Pre-built clean aisle patrol paths for portrait 640x840 classroom
@@ -208,6 +310,7 @@
       timeLimit: 150,
       neighbors: { left: 55, right: 55, front: 30, back: 30 },
       geniusDir: null,
+      personalities: { left: 'buddy', right: 'normal', front: 'sleepy', back: 'normal' },
       classmateGuard: {
         rate: 32,
         geniusRate: 40,
@@ -250,6 +353,7 @@
       timeLimit: 145,
       neighbors: { left: 32, right: 32, front: 48, back: 28 },
       geniusDir: 'front',
+      personalities: { left: 'buddy', right: 'clumsy', front: 'snitch', back: 'sleepy' },
       classmateGuard: {
         rate: 38,
         geniusRate: 48,
@@ -292,6 +396,7 @@
       timeLimit: 140,
       neighbors: { left: 24, right: 24, front: 28, back: 52 },
       geniusDir: 'back',
+      personalities: { left: 'clumsy', right: 'sleepy', front: 'snitch', back: 'buddy' },
       classmateGuard: {
         rate: 44,
         geniusRate: 54,
@@ -334,6 +439,7 @@
       timeLimit: 135,
       neighbors: { left: 20, right: 20, front: 28, back: 32 },
       geniusDir: null,
+      personalities: { left: 'snitch', right: 'clumsy', front: 'sleepy', back: 'snitch' },
       classmateGuard: {
         rate: 48,
         geniusRate: 58,
@@ -387,6 +493,7 @@
       timeLimit: 140,
       neighbors: { left: 18, right: 18, front: 28, back: 28 },
       geniusDir: null,
+      personalities: { left: 'snitch', right: 'clumsy', front: 'snitch', back: 'sleepy' },
       classmateGuard: {
         rate: 52,
         geniusRate: 62,
@@ -471,7 +578,10 @@
     CANVAS_HEIGHT,
     LAYOUT,
     DIRECTIONS,
+    PERSONALITIES,
     SKILLS,
+    DEFAULT_LOADOUT,
+    LOADOUT_PRESETS,
     PATROL_PATHS,
     LEVELS,
     CAUGHT_QUOTES,

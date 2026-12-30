@@ -8,6 +8,7 @@
   <script src="js/config.js" defer></script>
   <script src="js/audio.js" defer></script>
   <script src="js/entities.js" defer></script>
+  <script src="js/systems.js" defer></script>
   <script src="js/renderer.js" defer></script>
   <script src="js/game.js" defer></script>
 </head>
@@ -60,7 +61,12 @@
       <main class="stage-area">
         <div class="canvas-wrapper" id="canvasWrapper">
           <canvas id="gameCanvas" width="640" height="840"></canvas>
+          <div class="event-banner" id="eventBanner" aria-live="polite"></div>
           <div class="toast-banner" id="toastBanner" aria-live="polite"></div>
+          <button class="sneeze-qte-btn hidden" id="sneezeQteBtn" type="button">
+            <span>🤧 快憋住噴嚏！(按 E / 點擊)</span>
+            <span class="qte-bar"><span class="qte-fill" id="sneezeQteFill"></span></span>
+          </button>
         </div>
       </main>
 
@@ -95,61 +101,8 @@
       <section class="dock-section skills-section" aria-label="作弊小技能">
         <div class="desktop-key-hint">⌨️ WASD / 方向鍵偷看<br>數字 1~6 技能 · 空白鍵收起</div>
         <div class="dock-title">作弊小技能（按數字鍵 1~6，空白鍵收起道具）</div>
-        <div class="skill-grid">
-          <button class="skill-card" data-skill="cheatSheet" id="skillCheatSheet" type="button">
-            <div class="skill-cd-mask" id="cdCheatSheet"></div>
-            <span class="skill-key">1</span>
-            <span class="skill-uses" id="usesCheatSheet">1</span>
-            <span class="skill-icon">📄</span>
-            <span class="skill-name">拿出小抄</span>
-            <span class="skill-desc">怕走道老師</span>
-            <span class="skill-active-badge" id="badgeCheatSheet">空白鍵收起</span>
-          </button>
-          <button class="skill-card" data-skill="binoculars" id="skillBinoculars" type="button">
-            <div class="skill-cd-mask" id="cdBinoculars"></div>
-            <span class="skill-key">2</span>
-            <span class="skill-uses" id="usesBinoculars">1</span>
-            <span class="skill-icon">🔭</span>
-            <span class="skill-name">望遠鏡</span>
-            <span class="skill-desc">偷看遠處學霸</span>
-            <span class="skill-active-badge" id="badgeBinoculars">空白鍵收起</span>
-          </button>
-          <button class="skill-card" data-skill="restroom" id="skillRestroom" type="button">
-            <div class="skill-cd-mask" id="cdRestroom"></div>
-            <span class="skill-key">3</span>
-            <span class="skill-uses" id="usesRestroom">1</span>
-            <span class="skill-icon">🚻</span>
-            <span class="skill-name">假裝上廁所</span>
-            <span class="skill-desc">無敵偷看課本</span>
-            <span class="skill-active-badge" id="badgeRestroom">廁所背書中</span>
-          </button>
-          <button class="skill-card" data-skill="eraser" id="skillEraser" type="button">
-            <div class="skill-cd-mask" id="cdEraser"></div>
-            <span class="skill-key">4</span>
-            <span class="skill-uses" id="usesEraser">2</span>
-            <span class="skill-icon">🧽</span>
-            <span class="skill-name">掉橡皮擦</span>
-            <span class="skill-desc">撿起後要回得分</span>
-            <span class="skill-active-badge" id="badgeEraser">按4要回來！</span>
-          </button>
-          <button class="skill-card" data-skill="decoy" id="skillDecoy" type="button">
-            <div class="skill-cd-mask" id="cdDecoy"></div>
-            <span class="skill-key">5</span>
-            <span class="skill-uses" id="usesDecoy">1</span>
-            <span class="skill-icon">🙋</span>
-            <span class="skill-name">同學打掩護</span>
-            <span class="skill-desc">引開一位老師</span>
-            <span class="skill-active-badge">掩護中</span>
-          </button>
-          <button class="skill-card" data-skill="tapSignal" id="skillTapSignal" type="button">
-            <div class="skill-cd-mask" id="cdTapSignal"></div>
-            <span class="skill-key">6</span>
-            <span class="skill-uses" id="usesTapSignal">2</span>
-            <span class="skill-icon">✊</span>
-            <span class="skill-name">敲桌暗號</span>
-            <span class="skill-desc">推近考卷1.55x</span>
-            <span class="skill-active-badge" id="badgeTapSignal">加速中</span>
-          </button>
+        <div class="skill-grid" id="skillGrid">
+          <!-- Populated dynamically from selected 6-skill loadout -->
         </div>
       </section>
     </footer>
@@ -166,14 +119,58 @@
       </div>
 
       <div class="guide-strip">
-        <div class="guide-item"><span>⌨️</span><strong>WASD / 方向鍵</strong>：偷看前/後/左/右</div>
-        <div class="guide-item"><span>⚠️</span><strong>小心同學反抗</strong>：盯太久會遮考卷甚至打小報告</div>
-        <div class="guide-item"><span>❤️</span><strong>HP 血量制</strong>：被抓會扣血，歸零出局</div>
-        <div class="guide-item"><span>🎒</span><strong>技能 1~6</strong>：小抄、望遠鏡、上廁所、橡皮擦、掩護、敲桌暗號</div>
+        <div class="guide-item"><span>🤝</span><strong>同學人設</strong>：好麻吉 / 風紀 / 豬隊友 / 睡神</div>
+        <div class="guide-item"><span>⚡</span><strong>考場事件</strong>：教官巡堂 / 廣播 / 停電 / 噴嚏</div>
+        <div class="guide-item"><span>❤️</span><strong>極限閃避</strong>：懷疑度≥80%低頭躲過可回血</div>
+        <div class="guide-item"><span>🎒</span><strong>10種道具挑6個</strong>：進考場前自由配裝！</div>
+      </div>
+
+      <div class="menu-tools-bar">
+        <button class="btn secondary-btn tool-btn" id="btnOpenLoadout" type="button">🎒 考前塞道具 (6/6)</button>
+        <button class="btn ghost-btn tool-btn" id="btnOpenAchievements" type="button">🏆 成就圖鑑 (0/8)</button>
       </div>
 
       <div class="level-grid" id="levelGrid">
         <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Loadout Modal (pick 6 of 10 skills) -->
+  <div class="modal-backdrop hidden" id="loadoutModal">
+    <div class="modal-card wide-modal">
+      <div class="modal-header-bar">
+        <h2>🎒 考前塞道具配裝</h2>
+        <span class="loadout-counter" id="loadoutCounter">已選 6 / 6</span>
+      </div>
+      <div class="preset-bar">
+        <button class="preset-btn" data-preset="balanced" type="button">⚖️ 均衡推薦</button>
+        <button class="preset-btn" data-preset="social" type="button">🤝 社交賄賂流</button>
+        <button class="preset-btn" data-preset="gambler" type="button">🎰 高風險賭徒流</button>
+      </div>
+      <div class="loadout-grid" id="loadoutGrid">
+        <!-- Populated by JS -->
+      </div>
+      <div class="modal-actions modal-footer-pad">
+        <button class="btn primary-btn" id="btnSaveLoadout" type="button">確認配裝</button>
+        <button class="btn ghost-btn" id="btnCancelLoadout" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal -->
+  <div class="modal-backdrop hidden" id="achievementsModal">
+    <div class="modal-card wide-modal">
+      <div class="modal-header-bar">
+        <h2>🏆 考場成就圖鑑</h2>
+        <span class="loadout-counter" id="achCounter">0 / 8</span>
+      </div>
+      <div class="ach-stats-strip" id="achStatsStrip"></div>
+      <div class="ach-grid" id="achGrid">
+        <!-- Populated by JS -->
+      </div>
+      <div class="modal-actions modal-footer-pad">
+        <button class="btn primary-btn" id="btnCloseAchievements" type="button">關閉</button>
       </div>
     </div>
   </div>

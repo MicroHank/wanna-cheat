@@ -1,6 +1,6 @@
 (function () {
   window.CheatGame = window.CheatGame || {};
-  const { LAYOUT, SKILLS, PATROL_PATHS } = window.CheatGame.CONFIG;
+  const { LAYOUT, SKILLS, PATROL_PATHS, PERSONALITIES } = window.CheatGame.CONFIG;
 
   function randRange(min, max) {
     return min + Math.random() * (max - min);
@@ -36,14 +36,23 @@
       this.restroomAwarded = 0;
       this.retrieveDir = null;
       this.signalBuffTimer = 0;
-      this.skillStates = {
-        cheatSheet: { usesLeft: SKILLS.cheatSheet.maxUses, cooldown: 0, activeTimer: 0 },
-        binoculars: { usesLeft: SKILLS.binoculars.maxUses, cooldown: 0, activeTimer: 0 },
-        restroom: { usesLeft: SKILLS.restroom.maxUses, cooldown: 0, activeTimer: 0 },
-        eraser: { usesLeft: SKILLS.eraser.maxUses, cooldown: 0, activeTimer: 0 },
-        decoy: { usesLeft: SKILLS.decoy.maxUses, cooldown: 0, activeTimer: 0 },
-        tapSignal: { usesLeft: SKILLS.tapSignal.maxUses, cooldown: 0, activeTimer: 0 }
-      };
+      this.corrTapeUsesThisLevel = 0;
+      this.corrTapeDir = null;
+      this.sighTimer = 0;
+      this.sweatPhase = 0;
+      this.sunglasses = false;
+      this.crossChecked = false;
+      this.nonClumsyCopied = 0;
+      this.clumsyTrapAccum = 0;
+      this.dodgeCooldown = 0;
+      this.narrowDodges = 0;
+      this.shieldsTriggeredThisLevel = 0;
+      this.usedRestroomThisLevel = false;
+      this.copiedInBlackout = false;
+      this.skillStates = {};
+      Object.keys(SKILLS).forEach((k) => {
+        this.skillStates[k] = { usesLeft: SKILLS[k].maxUses, cooldown: 0, activeTimer: 0 };
+      });
       this.binoTargetX = LAYOUT.deskCols[0];
       this.binoTargetY = LAYOUT.deskRows[0];
     }
@@ -66,6 +75,13 @@
       if (this.signalBuffTimer > 0) {
         this.signalBuffTimer = Math.max(0, this.signalBuffTimer - dt);
       }
+      if (this.sighTimer > 0) {
+        this.sighTimer = Math.max(0, this.sighTimer - dt);
+      }
+      if (this.dodgeCooldown > 0) {
+        this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
+      }
+      this.sweatPhase += dt * 7;
 
       // Skill cooldowns
       Object.keys(this.skillStates).forEach((key) => {
@@ -84,6 +100,9 @@
         this.leanProgress = Math.min(1, this.leanProgress + dt * 7.5);
       } else if (this.action === 'skill_eraserRetrieve' && this.retrieveDir) {
         this.leanDir = this.retrieveDir;
+        this.leanProgress = Math.min(1, this.leanProgress + dt * 7.5);
+      } else if (this.action === 'skill_corrTape' && this.corrTapeDir) {
+        this.leanDir = this.corrTapeDir;
         this.leanProgress = Math.min(1, this.leanProgress + dt * 7.5);
       } else {
         this.leanProgress = Math.max(0, this.leanProgress - dt * 8.5);
@@ -122,6 +141,16 @@
       this.annoyedPeekTime = 0;
       this.refuseText = '';
       this.refuseTextTimer = 0;
+      this.personality = opts.personality || 'normal';
+      this.isSleeping = false;
+      this.sleepStateTimer =
+        this.personality === 'sleepy'
+          ? randRange(PERSONALITIES.sleepy.awakeRange[0], PERSONALITIES.sleepy.awakeRange[1])
+          : 0;
+      this.snoredThisNap = false;
+      this.lookoutTimer = 0;
+      this.lookoutWarnCooldown = 0;
+      this.buddyWarnCooldown = 0;
     }
 
     isAdjacent() {
@@ -173,6 +202,43 @@
         this.refuseTextTimer = Math.max(0, this.refuseTextTimer - dt);
         if (this.refuseTextTimer === 0) this.refuseText = '';
       }
+      if (this.lookoutTimer > 0) {
+        this.lookoutTimer = Math.max(0, this.lookoutTimer - dt);
+      }
+      if (this.lookoutWarnCooldown > 0) {
+        this.lookoutWarnCooldown = Math.max(0, this.lookoutWarnCooldown - dt);
+      }
+      if (this.buddyWarnCooldown > 0) {
+        this.buddyWarnCooldown = Math.max(0, this.buddyWarnCooldown - dt);
+      }
+
+      if (this.personality === 'sleepy' && this.remainingPoints > 0) {
+        this.sleepStateTimer -= dt;
+        if (!this.isSleeping && this.sleepStateTimer <= 0) {
+          this.isSleeping = true;
+          this.snoredThisNap = false;
+          this.clearShield();
+          this.sleepStateTimer = randRange(
+            PERSONALITIES.sleepy.sleepRange[0],
+            PERSONALITIES.sleepy.sleepRange[1]
+          );
+          return 'fellAsleep';
+        } else if (this.isSleeping) {
+          if (!this.snoredThisNap && this.sleepStateTimer < 2.8) {
+            this.snoredThisNap = true;
+            return 'snore';
+          }
+          if (this.sleepStateTimer <= 0) {
+            this.isSleeping = false;
+            this.sleepStateTimer = randRange(
+              PERSONALITIES.sleepy.awakeRange[0],
+              PERSONALITIES.sleepy.awakeRange[1]
+            );
+            return 'wokeUp';
+          }
+        }
+      }
+      return null;
     }
   }
 
@@ -180,7 +246,8 @@
     constructor(cfg) {
       this.cfg = cfg;
       this.x = LAYOUT.podium.cx;
-      this.y = LAYOUT.podium.cy + 12;
+      this.baseY = LAYOUT.podium.cy + 12;
+      this.y = this.baseY;
       this.coneRange = cfg.coneRange;
       this.coneHalfAngle = cfg.coneHalfAngle;
       this.baseDetectRate = cfg.baseDetectRate;
@@ -189,6 +256,7 @@
       this.state = 'distracted'; // distracted | warning | scanning | staring | eraserDistracted
       this.stateTimer = randRange(cfg.distractedRange[0], cfg.distractedRange[1]);
       this.suspicion = 0;
+      this.peakSuspicion = 0;
       this.speechText = '';
       this.speechTimer = 0;
       this.sweepPhase = Math.random() * Math.PI * 2;
@@ -223,11 +291,15 @@
       return this.state === 'scanning' || this.state === 'staring';
     }
 
-    update(dt) {
+    update(dt, finalRush = false) {
       if (this.speechTimer > 0) {
         this.speechTimer = Math.max(0, this.speechTimer - dt);
         if (this.speechTimer === 0) this.speechText = '';
       }
+
+      // Final 20s rush: Podium Teacher steps down in front of desk and scans faster!
+      const desiredY = finalRush ? 178 : this.baseY;
+      this.y += (desiredY - this.y) * Math.min(1, dt * 2.6);
 
       this.stateTimer -= dt;
 
@@ -268,7 +340,7 @@
           }
         }
       } else if (this.state === 'scanning') {
-        this.sweepPhase += dt * this.cfg.scanSpeed;
+        this.sweepPhase += dt * this.cfg.scanSpeed * (finalRush ? 1.22 : 1.0);
         // Sweep across classroom left to right
         this.targetAngle = Math.PI / 2 + Math.sin(this.sweepPhase) * 0.92;
         const diff = normalizeAngle(this.targetAngle - this.facingAngle);
@@ -308,9 +380,10 @@
       const np = this.path[this.nextIdx];
       this.facingAngle = Math.atan2(np.y - this.y, np.x - this.x);
       this.targetAngle = this.facingAngle;
-      this.state = 'patrol'; // patrol | pauseLook | eraserDistracted
+      this.state = 'patrol'; // patrol | pauseLook | eraserDistracted | walkToDecoy
       this.stateTimer = 0;
       this.suspicion = 0;
+      this.peakSuspicion = 0;
       this.speechText = '';
       this.speechTimer = 0;
       this.walkPhase = Math.random() * Math.PI * 2;
