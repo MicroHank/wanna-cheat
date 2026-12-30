@@ -133,31 +133,31 @@
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 68, CANVAS_WIDTH, CANVAS_HEIGHT - 68);
 
-      // Subtle aisle lane markings
-      ctx.fillStyle = 'rgba(120, 102, 74, 0.05)';
-      [355, 605].forEach((ax) => {
-        ctx.fillRect(ax - 36, 132, 72, 492);
+      // Subtle aisle lane markings (portrait aisles x=236 and x=404)
+      ctx.fillStyle = 'rgba(120, 102, 74, 0.06)';
+      [236, 404].forEach((ax) => {
+        ctx.fillRect(ax - 29, 145, 58, 670);
       });
 
       // Top wall strip
       ctx.fillStyle = '#d7ccb2';
-      ctx.fillRect(0, 0, CANVAS_WIDTH, 70);
+      ctx.fillRect(0, 0, CANVAS_WIDTH, 76);
       ctx.fillStyle = '#b49f78';
-      ctx.fillRect(0, 66, CANVAS_WIDTH, 5);
+      ctx.fillRect(0, 72, CANVAS_WIDTH, 5);
 
       // Side walls border
       ctx.fillStyle = '#a0875d';
-      ctx.fillRect(0, 0, 12, CANVAS_HEIGHT);
-      ctx.fillRect(CANVAS_WIDTH - 12, 0, 12, CANVAS_HEIGHT);
+      ctx.fillRect(0, 0, 10, CANVAS_HEIGHT);
+      ctx.fillRect(CANVAS_WIDTH - 10, 0, 10, CANVAS_HEIGHT);
       ctx.fillRect(0, CANVAS_HEIGHT - 10, CANVAS_WIDTH, 10);
 
       // Left windows
-      [180, 340, 500].forEach((wy) => {
+      [210, 420, 630].forEach((wy) => {
         ctx.fillStyle = '#9cd0ee';
-        ctx.fillRect(2, wy, 10, 92);
+        ctx.fillRect(1, wy, 9, 106);
         ctx.fillStyle = '#f8f4e8';
-        ctx.fillRect(0, wy - 3, 13, 4);
-        ctx.fillRect(0, wy + 91, 13, 4);
+        ctx.fillRect(0, wy - 3, 12, 4);
+        ctx.fillRect(0, wy + 105, 12, 4);
       });
 
       // Chalkboard
@@ -177,16 +177,16 @@
       ctx.fillStyle = '#8b663d';
       ctx.fillRect(cb.x + 8, cb.y + cb.h + 1, cb.w - 16, 6);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(cb.x + 120, cb.y + cb.h - 2, 18, 4);
+      ctx.fillRect(cb.x + 80, cb.y + cb.h - 2, 18, 4);
       ctx.fillStyle = '#f6d468';
-      ctx.fillRect(cb.x + 144, cb.y + cb.h - 2, 14, 4);
+      ctx.fillRect(cb.x + 104, cb.y + cb.h - 2, 14, 4);
 
       // Chalkboard text
       ctx.fillStyle = 'rgba(255, 255, 245, 0.94)';
-      ctx.font = 'bold 21px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+      ctx.font = 'bold 20px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const titleText = level ? `第 ${level.id} 關：${level.name}   ｜   保持安靜．嚴禁作弊` : '考場大作戰   ｜   保持安靜．嚴禁作弊';
+      const titleText = level ? `第 ${level.id} 關：${level.name} ｜ 嚴禁作弊` : '考場大作戰 ｜ 嚴禁作弊';
       ctx.fillText(titleText, cb.x + cb.w / 2, cb.y + cb.h / 2 - 1);
 
       // Door on right wall (廁所 / 走廊)
@@ -208,13 +208,13 @@
       // Door sign
       ctx.save();
       ctx.fillStyle = '#2e6f56';
-      roundRect(ctx, door.x - 72, door.y + 20, 66, 44, 7);
+      roundRect(ctx, door.x - 70, door.y + 22, 64, 44, 7);
       ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🚻 廁所', door.x - 39, door.y + 35);
-      ctx.fillText('走廊', door.x - 39, door.y + 52);
+      ctx.fillText('🚻 廁所', door.x - 38, door.y + 37);
+      ctx.fillText('走廊', door.x - 38, door.y + 54);
       ctx.restore();
 
       // Teacher Podium
@@ -298,6 +298,17 @@
       const h = LAYOUT.deskH;
       const x = cx - w / 2;
       const y = cy - h / 2;
+
+      // Shielding desk glow outline
+      if (cm && cm.isShielded()) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([7, 4]);
+        roundRect(ctx, x - 5, y - 5, w + 10, h + 44, 13);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Target / hover glow ring
       if (isTarget || isHover) {
@@ -387,22 +398,31 @@
 
       // Shielding forearm / cover folder when classmate refuses to let player copy
       if (cm && cm.isShielded()) {
-        ctx.fillStyle = 'rgba(246, 207, 169, 0.96)';
-        ctx.strokeStyle = '#b91c1c';
-        ctx.lineWidth = 2;
-        roundRect(ctx, px - 6, py + 2, 56, 17, 8);
+        // Red folder covering the entire exam paper
+        ctx.fillStyle = '#fee2e2';
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.6;
+        roundRect(ctx, px - 6, py - 5, 56, 44, 6);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
-        roundRect(ctx, px - 1, py - 1, 46, 36, 4);
+        // Forearm crossing over the folder
+        ctx.fillStyle = 'rgba(246, 207, 169, 0.98)';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 2;
+        roundRect(ctx, px - 10, py + 8, 64, 18, 8);
         ctx.fill();
+        ctx.stroke();
 
-        ctx.font = 'bold 17px sans-serif';
+        // Crisp red "不給抄" banner
+        ctx.fillStyle = '#dc2626';
+        roundRect(ctx, -28, -11, 56, 22, 6);
+        ctx.fill();
+        ctx.font = 'bold 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#dc2626';
-        ctx.fillText('🚫', 0, 0);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('不給抄', 0, 0.5);
       }
       ctx.restore();
 
@@ -542,9 +562,9 @@
 
       // Badge position slightly above desk so never blocks student
       let bx = cm.deskX;
-      let by = cm.deskY - 40;
-      if (cm.dirKey === 'front') by = cm.deskY - 40;
-      if (cm.dirKey === 'back') by = cm.deskY + 62;
+      let by = cm.deskY - 44;
+      if (cm.dirKey === 'front') by = cm.deskY - 46;
+      if (cm.dirKey === 'back') by = cm.deskY + 72;
 
       const isShielded = cm.isShielded();
       const text = isDone

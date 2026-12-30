@@ -47,7 +47,7 @@
       <div class="hud-right">
         <div class="timer-box" id="hudTimerBox">
           <span class="timer-icon">⏱️</span>
-          <span id="hudTimerText">01:35</span>
+          <span id="hudTimerText">02:30</span>
         </div>
         <button class="icon-btn" id="btnMute" type="button" title="靜音 / 開啟音效" aria-label="靜音">🔊</button>
         <button class="icon-btn" id="btnPause" type="button" title="暫停 (P / Esc)" aria-label="暫停">⏸️</button>
@@ -57,7 +57,7 @@
     <!-- Center Stage -->
     <main class="stage-area">
       <div class="canvas-wrapper" id="canvasWrapper">
-        <canvas id="gameCanvas" width="960" height="640"></canvas>
+        <canvas id="gameCanvas" width="640" height="840"></canvas>
         <div class="toast-banner" id="toastBanner" aria-live="polite"></div>
       </div>
     </main>
@@ -67,25 +67,25 @@
       <section class="dock-section directions-section" aria-label="偷看方向控制">
         <div class="dock-title">長按偷看方向（鍵盤 WASD / 方向鍵，或直接按住同學）</div>
         <div class="dir-pad">
-          <button class="dir-btn" data-dir="left" id="btnDirLeft" type="button">
-            <span class="dir-head"><kbd>A</kbd> <span class="dir-arrow">◀</span><span class="dir-word">左邊</span></span>
-            <span class="dir-risk risk-low">小動作</span>
-            <span class="dir-pts" id="ptsLeft">55分</span>
+          <button class="dir-btn" data-dir="left" id="btnDirLeft" type="button" aria-label="向左偷看">
+            <svg class="dir-arrow-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5L7 12l8.5 7.5V4.5z" fill="currentColor"/></svg>
+            <svg class="dir-shield-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span class="dir-meter"><span class="dir-meter-fill" id="meterLeft"></span></span>
           </button>
-          <button class="dir-btn" data-dir="front" id="btnDirFront" type="button">
-            <span class="dir-head"><kbd>W</kbd> <span class="dir-arrow">▲</span><span class="dir-word">前面</span></span>
-            <span class="dir-risk risk-med">大動作</span>
-            <span class="dir-pts" id="ptsFront">30分</span>
+          <button class="dir-btn" data-dir="front" id="btnDirFront" type="button" aria-label="向前偷看">
+            <svg class="dir-arrow-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5L12 7l7.5 8.5h-15z" fill="currentColor"/></svg>
+            <svg class="dir-shield-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span class="dir-meter"><span class="dir-meter-fill" id="meterFront"></span></span>
           </button>
-          <button class="dir-btn" data-dir="back" id="btnDirBack" type="button">
-            <span class="dir-head"><kbd>S</kbd> <span class="dir-arrow">▼</span><span class="dir-word">後面</span></span>
-            <span class="dir-risk risk-high">超大動作</span>
-            <span class="dir-pts" id="ptsBack">30分</span>
+          <button class="dir-btn" data-dir="back" id="btnDirBack" type="button" aria-label="向後偷看">
+            <svg class="dir-arrow-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5L12 17l7.5-8.5h-15z" fill="currentColor"/></svg>
+            <svg class="dir-shield-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span class="dir-meter"><span class="dir-meter-fill" id="meterBack"></span></span>
           </button>
-          <button class="dir-btn" data-dir="right" id="btnDirRight" type="button">
-            <span class="dir-head"><kbd>D</kbd> <span class="dir-arrow">▶</span><span class="dir-word">右邊</span></span>
-            <span class="dir-risk risk-low">小動作</span>
-            <span class="dir-pts" id="ptsRight">55分</span>
+          <button class="dir-btn" data-dir="right" id="btnDirRight" type="button" aria-label="向右偷看">
+            <svg class="dir-arrow-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5L17 12l-8.5 7.5V4.5z" fill="currentColor"/></svg>
+            <svg class="dir-shield-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span class="dir-meter"><span class="dir-meter-fill" id="meterRight"></span></span>
           </button>
         </div>
       </section>
@@ -100,7 +100,7 @@
             <span class="skill-icon">📄</span>
             <span class="skill-name">拿出小抄</span>
             <span class="skill-desc">怕走道老師</span>
-            <span class="skill-active-badge">空白鍵收起</span>
+            <span class="skill-active-badge" id="badgeCheatSheet">空白鍵收起</span>
           </button>
           <button class="skill-card" data-skill="binoculars" id="skillBinoculars" type="button">
             <div class="skill-cd-mask" id="cdBinoculars"></div>
@@ -109,7 +109,7 @@
             <span class="skill-icon">🔭</span>
             <span class="skill-name">望遠鏡</span>
             <span class="skill-desc">偷看遠處學霸</span>
-            <span class="skill-active-badge">空白鍵收起</span>
+            <span class="skill-active-badge" id="badgeBinoculars">空白鍵收起</span>
           </button>
           <button class="skill-card" data-skill="restroom" id="skillRestroom" type="button">
             <div class="skill-cd-mask" id="cdRestroom"></div>
@@ -118,7 +118,7 @@
             <span class="skill-icon">🚻</span>
             <span class="skill-name">假裝上廁所</span>
             <span class="skill-desc">無敵偷看課本</span>
-            <span class="skill-active-badge">廁所背書中</span>
+            <span class="skill-active-badge" id="badgeRestroom">廁所背書中</span>
           </button>
           <button class="skill-card" data-skill="eraser" id="skillEraser" type="button">
             <div class="skill-cd-mask" id="cdEraser"></div>

@@ -1,30 +1,30 @@
 (function () {
   window.CheatGame = window.CheatGame || {};
 
-  const CANVAS_WIDTH = 960;
-  const CANVAS_HEIGHT = 640;
+  const CANVAS_WIDTH = 640;
+  const CANVAS_HEIGHT = 840;
 
-  // Classroom layout (logical 960 x 640)
+  // Portrait classroom layout (logical 640 x 840) — ideal for mobile & desktop
   const LAYOUT = {
-    chalkboard: { x: 180, y: 10, w: 600, h: 52 },
-    podium: { x: 408, y: 76, w: 144, h: 48, cx: 480, cy: 100 },
-    door: { x: 918, y: 120, w: 38, h: 86, entryX: 855, entryY: 163, outX: 936, outY: 163 },
-    deskCols: [230, 480, 730],
-    deskRows: [225, 375, 525],
-    deskW: 116,
-    deskH: 58,
-    studentOffsetY: 36, // seated below desk facing chalkboard
+    chalkboard: { x: 70, y: 12, w: 500, h: 56 },
+    podium: { x: 252, y: 86, w: 136, h: 48, cx: 320, cy: 110 },
+    door: { x: 600, y: 118, w: 34, h: 90, entryX: 582, entryY: 163, outX: 618, outY: 163 },
+    deskCols: [152, 320, 488],
+    deskRows: [265, 465, 665],
+    deskW: 96,
+    deskH: 56,
+    studentOffsetY: 37, // seated below desk facing chalkboard
     playerCol: 1,
     playerRow: 1,
     restroomPath: [
-      { x: 480, y: 411 },
-      { x: 480, y: 462 },
-      { x: 855, y: 462 },
-      { x: 855, y: 163 },
-      { x: 934, y: 163 }
-    ],
-    // Aisles: outer left x=100, inner left x=355, inner right x=605, outer right x=855
-    // Horizontal corridors: top y=156, bottom y=602
+      { x: 320, y: 502 },
+      { x: 320, y: 576 },
+      { x: 582, y: 576 },
+      { x: 582, y: 163 },
+      { x: 616, y: 163 }
+    ]
+    // Aisles: outer left x=56, inner left x=236, inner right x=404, outer right x=582
+    // Horizontal corridors: top y=186, bottom y=782
   };
 
   const DIRECTIONS = {
@@ -159,43 +159,43 @@
     }
   };
 
-  // Pre-built clean aisle patrol paths that never cross desks
+  // Pre-built clean aisle patrol paths for portrait 640x840 classroom
   const PATROL_PATHS = {
     outerLoop: [
-      { x: 100, y: 156 },
-      { x: 855, y: 156 },
-      { x: 855, y: 602 },
-      { x: 100, y: 602 }
+      { x: 56, y: 186 },
+      { x: 582, y: 186 },
+      { x: 582, y: 782 },
+      { x: 56, y: 782 }
     ],
     innerRightLoop: [
-      { x: 605, y: 156 },
-      { x: 855, y: 156 },
-      { x: 855, y: 602 },
-      { x: 605, y: 602 }
+      { x: 404, y: 186 },
+      { x: 582, y: 186 },
+      { x: 582, y: 782 },
+      { x: 404, y: 782 }
     ],
     innerLeftLoop: [
-      { x: 355, y: 602 },
-      { x: 100, y: 602 },
-      { x: 100, y: 156 },
-      { x: 355, y: 156 }
+      { x: 236, y: 782 },
+      { x: 56, y: 782 },
+      { x: 56, y: 186 },
+      { x: 236, y: 186 }
     ],
     centerFigureLeft: [
-      { x: 355, y: 156 },
-      { x: 355, y: 602 },
-      { x: 100, y: 602 },
-      { x: 100, y: 156 }
+      { x: 236, y: 186 },
+      { x: 236, y: 782 },
+      { x: 56, y: 782 },
+      { x: 56, y: 186 }
     ],
     centerFigureRight: [
-      { x: 605, y: 602 },
-      { x: 605, y: 156 },
-      { x: 855, y: 156 },
-      { x: 855, y: 602 }
+      { x: 404, y: 782 },
+      { x: 404, y: 186 },
+      { x: 582, y: 186 },
+      { x: 582, y: 782 }
     ],
     innerCenterLoop: [
-      { x: 355, y: 156 },
-      { x: 605, y: 156 },
-      { x: 605, y: 602 },
-      { x: 355, y: 602 }
+      { x: 236, y: 186 },
+      { x: 404, y: 186 },
+      { x: 404, y: 782 },
+      { x: 236, y: 782 }
     ]
   };
 
@@ -205,13 +205,22 @@
       name: '隨堂小考',
       stars: 1,
       hint: '抄左右就夠過關',
-      timeLimit: 95,
+      timeLimit: 150,
       neighbors: { left: 55, right: 55, front: 30, back: 30 },
       geniusDir: null,
-      classmateGuard: { rate: 14, geniusRate: 18, decay: 18, shieldDuration: 3.5, tattleDelay: 1.15, tattleSuspicion: 26 },
+      classmateGuard: {
+        rate: 32,
+        geniusRate: 40,
+        decay: 4.5,
+        shieldDuration: 5.0,
+        tattleDelay: 1.1,
+        tattleSuspicion: 26,
+        proactiveFirstDelay: 4.5,
+        proactiveInterval: [9.0, 13.0]
+      },
       podium: {
         baseDetectRate: 68,
-        coneRange: 355,
+        coneRange: 445,
         coneHalfAngle: 0.4,
         distractedRange: [2.4, 3.6],
         warningTime: 0.72,
@@ -238,13 +247,22 @@
       name: '週考數學',
       stars: 2,
       hint: '必須偷看前面學霸',
-      timeLimit: 88,
+      timeLimit: 145,
       neighbors: { left: 32, right: 32, front: 48, back: 28 },
       geniusDir: 'front',
-      classmateGuard: { rate: 20, geniusRate: 28, decay: 18, shieldDuration: 4.5, tattleDelay: 1.1, tattleSuspicion: 28 },
+      classmateGuard: {
+        rate: 38,
+        geniusRate: 48,
+        decay: 4.0,
+        shieldDuration: 5.5,
+        tattleDelay: 1.05,
+        tattleSuspicion: 28,
+        proactiveFirstDelay: 3.5,
+        proactiveInterval: [7.5, 11.0]
+      },
       podium: {
         baseDetectRate: 82,
-        coneRange: 375,
+        coneRange: 465,
         coneHalfAngle: 0.42,
         distractedRange: [1.9, 3.0],
         warningTime: 0.62,
@@ -271,13 +289,22 @@
       name: '期中考試',
       stars: 3,
       hint: '後面藏著真學霸',
-      timeLimit: 82,
+      timeLimit: 140,
       neighbors: { left: 24, right: 24, front: 28, back: 52 },
       geniusDir: 'back',
-      classmateGuard: { rate: 24, geniusRate: 32, decay: 17, shieldDuration: 5.0, tattleDelay: 1.05, tattleSuspicion: 30 },
+      classmateGuard: {
+        rate: 44,
+        geniusRate: 54,
+        decay: 3.5,
+        shieldDuration: 6.0,
+        tattleDelay: 1.0,
+        tattleSuspicion: 30,
+        proactiveFirstDelay: 3.0,
+        proactiveInterval: [6.5, 9.5]
+      },
       podium: {
         baseDetectRate: 95,
-        coneRange: 390,
+        coneRange: 480,
         coneHalfAngle: 0.44,
         distractedRange: [1.5, 2.5],
         warningTime: 0.55,
@@ -304,13 +331,22 @@
       name: '期末大考',
       stars: 4,
       hint: '雙老師＋四面都得抄',
-      timeLimit: 80,
+      timeLimit: 135,
       neighbors: { left: 20, right: 20, front: 28, back: 32 },
       geniusDir: null,
-      classmateGuard: { rate: 28, geniusRate: 35, decay: 16, shieldDuration: 5.5, tattleDelay: 1.0, tattleSuspicion: 32 },
+      classmateGuard: {
+        rate: 48,
+        geniusRate: 58,
+        decay: 3.0,
+        shieldDuration: 6.5,
+        tattleDelay: 0.95,
+        tattleSuspicion: 32,
+        proactiveFirstDelay: 2.5,
+        proactiveInterval: [5.5, 8.5]
+      },
       podium: {
         baseDetectRate: 108,
-        coneRange: 400,
+        coneRange: 495,
         coneHalfAngle: 0.46,
         distractedRange: [1.2, 2.1],
         warningTime: 0.48,
@@ -323,7 +359,7 @@
           pathKey: 'centerFigureLeft',
           startIndex: 0,
           speed: 106,
-          coneRange: 275,
+          coneRange: 280,
           coneHalfAngle: 0.44,
           baseDetectRate: 95,
           pauseChance: 0.75,
@@ -334,7 +370,7 @@
           pathKey: 'centerFigureRight',
           startIndex: 2,
           speed: 106,
-          coneRange: 275,
+          coneRange: 280,
           coneHalfAngle: 0.44,
           baseDetectRate: 95,
           pauseChance: 0.75,
@@ -348,13 +384,22 @@
       name: '聯考魔鬼考場',
       stars: 5,
       hint: '雙快巡＋必配技能破百！',
-      timeLimit: 85,
+      timeLimit: 140,
       neighbors: { left: 18, right: 18, front: 28, back: 28 },
       geniusDir: null,
-      classmateGuard: { rate: 32, geniusRate: 38, decay: 15, shieldDuration: 6.0, tattleDelay: 0.95, tattleSuspicion: 35 },
+      classmateGuard: {
+        rate: 52,
+        geniusRate: 62,
+        decay: 2.5,
+        shieldDuration: 7.0,
+        tattleDelay: 0.9,
+        tattleSuspicion: 35,
+        proactiveFirstDelay: 2.0,
+        proactiveInterval: [5.0, 7.5]
+      },
       podium: {
         baseDetectRate: 118,
-        coneRange: 410,
+        coneRange: 510,
         coneHalfAngle: 0.48,
         distractedRange: [1.0, 1.8],
         warningTime: 0.44,
@@ -367,7 +412,7 @@
           pathKey: 'innerCenterLoop',
           startIndex: 0,
           speed: 120,
-          coneRange: 295,
+          coneRange: 300,
           coneHalfAngle: 0.46,
           baseDetectRate: 112,
           pauseChance: 0.85,
@@ -378,7 +423,7 @@
           pathKey: 'centerFigureRight',
           startIndex: 2,
           speed: 120,
-          coneRange: 295,
+          coneRange: 300,
           coneHalfAngle: 0.46,
           baseDetectRate: 112,
           pauseChance: 0.85,

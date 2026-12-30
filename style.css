@@ -27,7 +27,19 @@ html, body {
   font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
   background: radial-gradient(circle at top, #315346 0%, #1d322a 100%);
   color: var(--ink);
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button, .dir-btn, .skill-card, #gameCanvas {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.dir-btn *, .skill-card * {
+  pointer-events: none;
 }
 
 .app-shell {
@@ -236,7 +248,7 @@ html, body {
   min-height: 0;
   width: auto;
   height: auto;
-  aspect-ratio: 960 / 640;
+  aspect-ratio: 640 / 840;
   border-radius: 12px;
   border: 3px solid #7f613b;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
@@ -329,12 +341,15 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 2px;
+  min-height: 52px;
   background: #fffdf7;
   border: 2px solid var(--border-soft);
   border-bottom-width: 4px;
-  border-radius: 10px;
-  padding: 5px 6px;
+  border-radius: 12px;
+  padding: 6px;
+  color: #244a3c;
   cursor: pointer;
+  overflow: hidden;
   transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
   font-family: inherit;
   touch-action: none;
@@ -348,76 +363,68 @@ html, body {
 .dir-btn.active {
   background: #ffe399;
   border-color: #c98614;
+  color: #7c4a00;
   transform: translateY(2px);
   border-bottom-width: 2px;
 }
 
 .dir-btn.depleted {
-  opacity: 0.55;
+  opacity: 0.42;
   background: #ece7dc;
+  color: #8b8579;
 }
 
 .dir-btn.shielded {
   background: #ffe8e6;
   border-color: #d9463e;
-}
-
-.dir-btn.shielded .dir-pts {
   color: #c92a2a;
 }
 
-.dir-head {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--ink);
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.dir-arrow-svg {
+  width: 30px;
+  height: 30px;
+  display: block;
 }
 
-.dir-arrow {
-  font-size: 13px;
-  line-height: 1;
+.dir-shield-icon {
+  display: none;
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  color: #dc2626;
+  opacity: 0.9;
 }
 
-.dir-head kbd {
-  display: inline-block;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  background: #ebe2ce;
-  border: 1px solid #c5b696;
-  border-radius: 4px;
-  padding: 0 5px;
-  color: #463f32;
+.dir-btn.shielded .dir-arrow-svg {
+  opacity: 0.25;
 }
 
-.dir-risk {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 1px 7px;
+.dir-btn.shielded .dir-shield-icon {
+  display: block;
+}
+
+.dir-meter {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  height: 5px;
   border-radius: 999px;
+  background: rgba(0, 0, 0, 0.14);
+  overflow: hidden;
 }
 
-.risk-low {
-  background: #e1f5e9;
-  color: #1c7446;
+.dir-meter-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2e9a62, #45c486);
+  transition: width 0.1s linear;
 }
 
-.risk-med {
-  background: #fff0d1;
-  color: #a15d00;
-}
-
-.risk-high {
-  background: #ffe1df;
-  color: #b52b24;
-}
-
-.dir-pts {
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #3d5a4b;
+.dir-btn.shielded .dir-meter-fill {
+  background: #dc2626;
 }
 
 /* Skill Cards */
@@ -955,28 +962,18 @@ html, body {
   }
 
   .dir-btn {
-    min-height: 42px;
-    padding: 3px 2px;
-    gap: 1px;
+    min-height: 46px;
+    padding: 4px;
   }
 
-  .dir-head {
-    flex-direction: column;
-    gap: 0;
-    font-size: 13px;
-    line-height: 1.05;
+  .dir-arrow-svg {
+    width: 28px;
+    height: 28px;
   }
 
-  .dir-arrow {
-    font-size: 15px;
-  }
-
-  .dir-word {
-    font-size: 11px;
-  }
-
-  .dir-pts {
-    font-size: 11px;
+  .dir-shield-icon {
+    width: 30px;
+    height: 30px;
   }
 
   .skills-section {

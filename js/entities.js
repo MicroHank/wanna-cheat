@@ -341,7 +341,7 @@
       if (Math.abs(this.x - standX) < 15) {
         this.decoyRoute = [{ x: standX, y: standY }];
       } else {
-        const corY = this.y < 380 ? 156 : 602;
+        const corY = this.y < 465 ? 186 : 782;
         this.decoyRoute = [
           { x: this.x, y: corY },
           { x: standX, y: corY },
@@ -438,16 +438,16 @@
         const diff = normalizeAngle(this.targetAngle - this.facingAngle);
         this.facingAngle += diff * Math.min(1, dt * 7);
 
-        // When passing along inner aisles (y ~ 265, 385, 495), frequently turn & inspect!
-        const inInnerAisle = Math.abs(this.x - 355) < 12 || Math.abs(this.x - 605) < 12;
+        // When passing along inner aisles (y ~ 315, 480, 645), frequently turn & inspect!
+        const inInnerAisle = Math.abs(this.x - 236) < 12 || Math.abs(this.x - 404) < 12;
         const atCheckSpot =
-          Math.abs(this.y - 265) < 18 || Math.abs(this.y - 385) < 18 || Math.abs(this.y - 495) < 18;
-        if (inInnerAisle && atCheckSpot && Math.abs(this.y - this.lastCheckY) > 95) {
+          Math.abs(this.y - 315) < 18 || Math.abs(this.y - 480) < 18 || Math.abs(this.y - 645) < 18;
+        if (inInnerAisle && atCheckSpot && Math.abs(this.y - this.lastCheckY) > 120) {
           this.lastCheckY = this.y;
           if (Math.random() < this.cfg.pauseChance) {
             this.state = 'pauseLook';
             this.stateTimer = randRange(this.cfg.pauseDuration[0], this.cfg.pauseDuration[1]);
-            this.targetAngle = Math.atan2(395 - this.y, 480 - this.x);
+            this.targetAngle = Math.atan2(485 - this.y, 320 - this.x);
           }
         }
       }

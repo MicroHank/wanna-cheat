@@ -71,8 +71,9 @@
       this.soundWaves = [];
       this.eraserProp = null;
 
-      this.timeLeft = 95;
+      this.timeLeft = 150;
       this.elapsedTime = 0;
+      this.proactiveShieldTimer = 4.5;
       this.lastFrameTs = 0;
       this.rafId = null;
 
@@ -144,11 +145,11 @@
           front: document.getElementById('btnDirFront'),
           back: document.getElementById('btnDirBack')
         },
-        dirPts: {
-          left: document.getElementById('ptsLeft'),
-          right: document.getElementById('ptsRight'),
-          front: document.getElementById('ptsFront'),
-          back: document.getElementById('ptsBack')
+        dirMeters: {
+          left: document.getElementById('meterLeft'),
+          right: document.getElementById('meterRight'),
+          front: document.getElementById('meterFront'),
+          back: document.getElementById('meterBack')
         },
         skillCards: {
           cheatSheet: document.getElementById('skillCheatSheet'),
@@ -174,6 +175,9 @@
           decoy: document.getElementById('cdDecoy'),
           tapSignal: document.getElementById('cdTapSignal')
         },
+        badgeCheatSheet: document.getElementById('badgeCheatSheet'),
+        badgeBinoculars: document.getElementById('badgeBinoculars'),
+        badgeRestroom: document.getElementById('badgeRestroom'),
         badgeEraser: document.getElementById('badgeEraser'),
         badgeTapSignal: document.getElementById('badgeTapSignal')
       };
@@ -274,6 +278,12 @@
           this._syncPeekAction();
         }
       });
+
+      // Prevent mobile long-press context menu / copy popup on game controls
+      const blockMenu = (e) => e.preventDefault();
+      this.canvas.addEventListener('contextmenu', blockMenu);
+      Object.values(this.dom.dirBtns).forEach((btn) => btn.addEventListener('contextmenu', blockMenu));
+      Object.values(this.dom.skillCards).forEach((card) => card.addEventListener('contextmenu', blockMenu));
 
       // Direction HUD buttons (pointer hold)
       Object.entries(this.dom.dirBtns).forEach(([dirKey, btn]) => {
@@ -404,7 +414,7 @@
     _hitTestNeighbor(x, y) {
       for (const cm of this.classmates) {
         if (!cm.isAdjacent()) continue;
-        if (Math.abs(x - cm.deskX) <= 72 && Math.abs(y - (cm.deskY + 12)) <= 68) {
+        if (Math.abs(x - cm.deskX) <= 58 && Math.abs(y - (cm.deskY + 14)) <= 76) {
           return cm.dirKey;
         }
       }
@@ -418,6 +428,7 @@
 
       this.player.reset();
       this.timeLeft = lvl.timeLimit;
+      this.proactiveShieldTimer = lvl.classmateGuard.proactiveFirstDelay;
       this.floatingTexts = [];
       this.particles = [];
       this.soundWaves = [];
@@ -681,7 +692,7 @@
         this.sound.playSkill('decoy');
 
         if (distractAisle) {
-          const standX = targetCorner.col === 0 ? 100 : 855;
+          const standX = targetCorner.col === 0 ? 56 : 582;
           const standY = targetCorner.deskY;
           chosenTeacher.distractWithDecoy(standX, standY, targetCorner.deskX, targetCorner.deskY, cfg.aisleDistractTime);
           this.showToast('角落同學引開了走道老師！但小心講台老師！', false, 2.5);
@@ -819,13 +830,32 @@
 
       p.update(dt);
       const activePeekDir = p.getActivePeekDir();
-      const guardDecay = this.currentLevel.classmateGuard.decay;
+      const guardCfg = this.currentLevel.classmateGuard;
       this.classmates.forEach((cm) => {
         cm.update(dt);
         if (cm.isAdjacent() && !cm.isShielded() && cm.dirKey !== activePeekDir) {
-          cm.guardMeter = Math.max(0, cm.guardMeter - guardDecay * dt);
+          cm.guardMeter = Math.max(0, cm.guardMeter - guardCfg.decay * dt);
         }
       });
+
+      // Proactive classmate blocking so players visibly encounter & play around refusals
+      this.proactiveShieldTimer -= dt;
+      if (this.proactiveShieldTimer <= 0) {
+        const [minI, maxI] = guardCfg.proactiveInterval;
+        this.proactiveShieldTimer = minI + Math.random() * (maxI - minI);
+        const candidates = this.classmates.filter(
+          (c) => c.isAdjacent() && !c.isShielded() && c.remainingPoints > 0
+        );
+        // Keep at least 1 classmate open whenever possible so player isn't completely locked out
+        if (candidates.length >= 2) {
+          const picked = pickRandom(candidates);
+          picked.activateShield(guardCfg.shieldDuration, pickRandom(REFUSE_QUOTES));
+          this.sound.playRefuse();
+          this._spawnFloatingText(picked.deskX, picked.deskY - 28, '不給抄！', '#dc2626', 20, 1.3);
+          this.showToast(`${DIRECTIONS[picked.dirKey].label} 警覺地把考卷遮住了！快換方向或敲桌暗號`, true, 2.2);
+        }
+      }
+
       this.podiumTeacher.update(dt);
       this.aisleTeachers.forEach((t) => t.update(dt));
 
@@ -1242,25 +1272,22 @@
       this.dom.hudTimerText.textContent = formatTime(this.timeLeft);
       this.dom.hudTimerBox.classList.toggle('urgent', this.timeLeft <= 15 && this.mode === 'playing');
 
-      // Direction buttons
+      // Direction buttons (pure graphic SVG icons + remaining bar, zero text)
       const activeDir = p.getActivePeekDir();
       Object.keys(DIRECTIONS).forEach((dirKey) => {
         const cm = this.classmates.find((c) => c.dirKey === dirKey);
-        const pts = cm ? Math.ceil(Math.max(0, cm.remainingPoints)) : 0;
+        const pts = cm ? Math.max(0, cm.remainingPoints) : 0;
+        const maxPts = cm && cm.maxPoints > 0 ? cm.maxPoints : 1;
+        const pct = Math.min(100, (pts / maxPts) * 100);
         const isShielded = Boolean(cm && cm.isShielded());
         const btn = this.dom.dirBtns[dirKey];
-        const ptsEl = this.dom.dirPts[dirKey];
-        ptsEl.textContent =
-          pts <= 0
-            ? '已抄完'
-            : isShielded
-            ? `🚫 遮住 ${Math.ceil(cm.shieldTimer)}s`
-            : cm && cm.isGenius
-            ? `⭐ ${pts}分`
-            : `${pts}分`;
+        const meterEl = this.dom.dirMeters[dirKey];
+        if (meterEl) {
+          meterEl.style.width = `${isShielded ? 100 : pct}%`;
+        }
         btn.classList.toggle('active', activeDir === dirKey);
-        btn.classList.toggle('depleted', pts <= 0);
-        btn.classList.toggle('shielded', isShielded && pts > 0);
+        btn.classList.toggle('depleted', pts <= 0.05);
+        btn.classList.toggle('shielded', isShielded && pts > 0.05);
       });
 
       // Skill cards
@@ -1292,9 +1319,20 @@
 
         card.classList.toggle('active-skill', isActive || isEraserWaiting);
         card.classList.toggle('ready-retrieve', Boolean(isEraserReady));
+        if (skillKey === 'cheatSheet' && this.dom.badgeCheatSheet && p.action === 'skill_cheatSheet') {
+          this.dom.badgeCheatSheet.textContent = `收起 ${Math.ceil(st.activeTimer)}s`;
+        }
+        if (skillKey === 'binoculars' && this.dom.badgeBinoculars && p.action === 'skill_binoculars') {
+          this.dom.badgeBinoculars.textContent = `收起 ${Math.ceil(st.activeTimer)}s`;
+        }
+        if (skillKey === 'restroom' && this.dom.badgeRestroom && p.action === 'skill_restroom') {
+          const total = SKILLS.restroom.walkOutTime + SKILLS.restroom.studyTime + SKILLS.restroom.walkBackTime;
+          const rem = Math.max(1, Math.ceil(total - p.restroomTimer));
+          this.dom.badgeRestroom.textContent = `背書 ${rem}s`;
+        }
         if (skillKey === 'eraser' && this.dom.badgeEraser) {
           this.dom.badgeEraser.textContent = isEraserReady
-            ? '按4要回來！'
+            ? `要回 ${Math.ceil(this.eraserProp.holdRemaining)}s`
             : isEraserWaiting && this.eraserProp.state === 'retrieving'
             ? '要回中…'
             : '等同學撿起';
