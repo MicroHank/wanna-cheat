@@ -35,10 +35,10 @@
       motionLabel: '小動作',
       col: 0,
       row: 1,
-      suspicionMult: 1.0,
-      copyRate: 5.5,
-      catchDamage: 25,
-      extraConeAngle: 0.0,
+      suspicionMult: 1.15,
+      copyRate: 5.2,
+      catchDamage: 30,
+      extraConeAngle: 0.03,
       hotkey: 'A'
     },
     right: {
@@ -48,10 +48,10 @@
       motionLabel: '小動作',
       col: 2,
       row: 1,
-      suspicionMult: 1.0,
-      copyRate: 5.5,
-      catchDamage: 25,
-      extraConeAngle: 0.0,
+      suspicionMult: 1.15,
+      copyRate: 5.2,
+      catchDamage: 30,
+      extraConeAngle: 0.03,
       hotkey: 'D'
     },
     front: {
@@ -61,10 +61,10 @@
       motionLabel: '大動作',
       col: 1,
       row: 0,
-      suspicionMult: 1.65,
-      copyRate: 7.0,
-      catchDamage: 30,
-      extraConeAngle: 0.14,
+      suspicionMult: 1.85,
+      copyRate: 6.8,
+      catchDamage: 35,
+      extraConeAngle: 0.18,
       hotkey: 'W'
     },
     back: {
@@ -74,10 +74,10 @@
       motionLabel: '超大動作',
       col: 1,
       row: 2,
-      suspicionMult: 2.15,
-      copyRate: 8.5,
-      catchDamage: 35,
-      extraConeAngle: 0.22,
+      suspicionMult: 2.4,
+      copyRate: 8.2,
+      catchDamage: 45,
+      extraConeAngle: 0.26,
       hotkey: 'S'
     }
   };
@@ -87,75 +87,75 @@
       key: 'cheatSheet',
       hotkey: '1',
       name: '拿出小抄',
-      duration: 4.5,
-      pointsPerSec: 2.8,
-      maxUses: 2,
-      cooldown: 10.0,
-      podiumSuspMult: 0.45,
-      aisleSuspMult: 2.1,
-      catchDamage: 25,
+      duration: 4.0,
+      pointsPerSec: 2.3,
+      maxUses: 1,
+      cooldown: 12.0,
+      podiumSuspMult: 0.7,
+      aisleSuspMult: 2.4,
+      catchDamage: 30,
       extraConeAngle: 0.08
     },
     binoculars: {
       key: 'binoculars',
       hotkey: '2',
       name: '望遠鏡',
-      duration: 4.5,
-      pointsPerSec: 3.6,
-      maxUses: 2,
-      cooldown: 12.0,
-      podiumSuspMult: 1.85,
-      aisleSuspMult: 1.85,
-      catchDamage: 35,
+      duration: 4.0,
+      pointsPerSec: 3.1,
+      maxUses: 1,
+      cooldown: 14.0,
+      podiumSuspMult: 2.15,
+      aisleSuspMult: 2.15,
+      catchDamage: 40,
       extraConeAngle: 0.18
     },
     restroom: {
       key: 'restroom',
       hotkey: '3',
       name: '假裝上廁所',
-      walkOutTime: 1.1,
-      studyTime: 3.2,
-      walkBackTime: 1.1,
-      totalPoints: 16,
+      walkOutTime: 1.2,
+      studyTime: 3.4,
+      walkBackTime: 1.2,
+      totalPoints: 11,
       maxUses: 1,
       cooldown: 15.0,
-      maxSuspicionToStart: 45
+      maxSuspicionToStart: 30
     },
     eraser: {
       key: 'eraser',
       hotkey: '4',
       name: '掉橡皮擦',
       maxUses: 2,
-      cooldown: 14.0,
+      cooldown: 15.0,
       flyDuration: 0.42,
-      pickupDelay: 1.25,
-      holdTimeout: 10.0,
-      retrieveDuration: 1.0,
-      rewardPoints: 14,
-      retrieveSuspMult: 1.45,
-      catchDamage: 25,
+      pickupDelay: 1.6,
+      holdTimeout: 7.5,
+      retrieveDuration: 1.25,
+      rewardPoints: 9,
+      retrieveSuspMult: 1.75,
+      catchDamage: 35,
       extraConeAngle: 0.1
     },
     decoy: {
       key: 'decoy',
       hotkey: '5',
       name: '同學打掩護',
-      maxUses: 2,
-      cooldown: 16.0,
-      aisleDistractTime: 5.0,
-      podiumDistractTime: 3.5
+      maxUses: 1,
+      cooldown: 18.0,
+      aisleDistractTime: 4.2,
+      podiumDistractTime: 3.0
     },
     tapSignal: {
       key: 'tapSignal',
       hotkey: '6',
       name: '敲桌暗號',
-      duration: 6.0,
-      copyBoostMult: 1.75,
-      suspicionReduceMult: 0.7,
-      noiseSuspicionAdd: 22,
-      noiseRange: 360,
+      duration: 5.0,
+      copyBoostMult: 1.55,
+      suspicionReduceMult: 0.85,
+      noiseSuspicionAdd: 30,
+      noiseRange: 420,
       maxUses: 2,
-      cooldown: 15.0
+      cooldown: 16.0
     }
   };
 
@@ -190,6 +190,12 @@
       { x: 605, y: 156 },
       { x: 855, y: 156 },
       { x: 855, y: 602 }
+    ],
+    innerCenterLoop: [
+      { x: 355, y: 156 },
+      { x: 605, y: 156 },
+      { x: 605, y: 602 },
+      { x: 355, y: 602 }
     ]
   };
 
@@ -199,30 +205,30 @@
       name: '隨堂小考',
       stars: 1,
       hint: '抄左右就夠過關',
-      timeLimit: 120,
+      timeLimit: 95,
       neighbors: { left: 55, right: 55, front: 30, back: 30 },
       geniusDir: null,
       podium: {
-        baseDetectRate: 52,
-        coneRange: 345,
-        coneHalfAngle: 0.34,
-        distractedRange: [3.4, 5.0],
-        warningTime: 0.9,
-        scanDuration: [2.8, 3.8],
-        scanSpeed: 0.72,
-        stareChance: 0.08
+        baseDetectRate: 68,
+        coneRange: 355,
+        coneHalfAngle: 0.4,
+        distractedRange: [2.4, 3.6],
+        warningTime: 0.72,
+        scanDuration: [3.2, 4.2],
+        scanSpeed: 0.82,
+        stareChance: 0.15
       },
       aisleTeachers: [
         {
           pathKey: 'innerRightLoop',
           startIndex: 0,
-          speed: 74,
-          coneRange: 235,
-          coneHalfAngle: 0.36,
-          baseDetectRate: 58,
-          pauseChance: 0.45,
+          speed: 88,
+          coneRange: 255,
+          coneHalfAngle: 0.4,
+          baseDetectRate: 72,
+          pauseChance: 0.6,
           pauseDuration: [1.3, 2.0],
-          reverseChance: 0.0
+          reverseChance: 0.08
         }
       ]
     },
@@ -231,30 +237,30 @@
       name: '週考數學',
       stars: 2,
       hint: '必須偷看前面學霸',
-      timeLimit: 115,
-      neighbors: { left: 35, right: 35, front: 50, back: 30 },
+      timeLimit: 88,
+      neighbors: { left: 32, right: 32, front: 48, back: 28 },
       geniusDir: 'front',
       podium: {
-        baseDetectRate: 62,
-        coneRange: 365,
-        coneHalfAngle: 0.37,
-        distractedRange: [2.6, 4.0],
-        warningTime: 0.8,
-        scanDuration: [3.2, 4.2],
-        scanSpeed: 0.9,
-        stareChance: 0.18
+        baseDetectRate: 82,
+        coneRange: 375,
+        coneHalfAngle: 0.42,
+        distractedRange: [1.9, 3.0],
+        warningTime: 0.62,
+        scanDuration: [3.6, 4.8],
+        scanSpeed: 0.98,
+        stareChance: 0.25
       },
       aisleTeachers: [
         {
-          pathKey: 'centerFigureLeft',
+          pathKey: 'innerCenterLoop',
           startIndex: 0,
-          speed: 90,
-          coneRange: 250,
-          coneHalfAngle: 0.39,
-          baseDetectRate: 68,
-          pauseChance: 0.65,
+          speed: 104,
+          coneRange: 270,
+          coneHalfAngle: 0.42,
+          baseDetectRate: 85,
+          pauseChance: 0.78,
           pauseDuration: [1.2, 1.9],
-          reverseChance: 0.12
+          reverseChance: 0.22
         }
       ]
     },
@@ -263,30 +269,30 @@
       name: '期中考試',
       stars: 3,
       hint: '後面藏著真學霸',
-      timeLimit: 110,
-      neighbors: { left: 25, right: 25, front: 30, back: 55 },
+      timeLimit: 82,
+      neighbors: { left: 24, right: 24, front: 28, back: 52 },
       geniusDir: 'back',
       podium: {
-        baseDetectRate: 70,
-        coneRange: 380,
-        coneHalfAngle: 0.39,
-        distractedRange: [2.1, 3.3],
-        warningTime: 0.72,
-        scanDuration: [3.5, 4.6],
-        scanSpeed: 1.05,
-        stareChance: 0.28
+        baseDetectRate: 95,
+        coneRange: 390,
+        coneHalfAngle: 0.44,
+        distractedRange: [1.5, 2.5],
+        warningTime: 0.55,
+        scanDuration: [4.0, 5.2],
+        scanSpeed: 1.15,
+        stareChance: 0.35
       },
       aisleTeachers: [
         {
-          pathKey: 'innerRightLoop',
+          pathKey: 'innerCenterLoop',
           startIndex: 2,
-          speed: 105,
-          coneRange: 265,
-          coneHalfAngle: 0.41,
-          baseDetectRate: 75,
-          pauseChance: 0.7,
+          speed: 118,
+          coneRange: 285,
+          coneHalfAngle: 0.44,
+          baseDetectRate: 98,
+          pauseChance: 0.85,
           pauseDuration: [1.1, 1.8],
-          reverseChance: 0.28
+          reverseChance: 0.35
         }
       ]
     },
@@ -294,31 +300,42 @@
       id: 4,
       name: '期末大考',
       stars: 4,
-      hint: '四面八方都要抄',
-      timeLimit: 110,
-      neighbors: { left: 22, right: 22, front: 30, back: 32 },
+      hint: '雙老師＋四面都得抄',
+      timeLimit: 80,
+      neighbors: { left: 20, right: 20, front: 28, back: 32 },
       geniusDir: null,
       podium: {
-        baseDetectRate: 78,
-        coneRange: 390,
-        coneHalfAngle: 0.41,
-        distractedRange: [1.8, 2.9],
-        warningTime: 0.65,
-        scanDuration: [3.8, 5.0],
-        scanSpeed: 1.18,
-        stareChance: 0.34
+        baseDetectRate: 108,
+        coneRange: 400,
+        coneHalfAngle: 0.46,
+        distractedRange: [1.2, 2.1],
+        warningTime: 0.48,
+        scanDuration: [4.4, 5.6],
+        scanSpeed: 1.28,
+        stareChance: 0.42
       },
       aisleTeachers: [
         {
           pathKey: 'centerFigureLeft',
-          startIndex: 1,
-          speed: 118,
+          startIndex: 0,
+          speed: 106,
           coneRange: 275,
-          coneHalfAngle: 0.42,
-          baseDetectRate: 82,
-          pauseChance: 0.8,
+          coneHalfAngle: 0.44,
+          baseDetectRate: 95,
+          pauseChance: 0.75,
           pauseDuration: [1.1, 1.7],
-          reverseChance: 0.35
+          reverseChance: 0.3
+        },
+        {
+          pathKey: 'centerFigureRight',
+          startIndex: 2,
+          speed: 106,
+          coneRange: 275,
+          coneHalfAngle: 0.44,
+          baseDetectRate: 95,
+          pauseChance: 0.75,
+          pauseDuration: [1.1, 1.7],
+          reverseChance: 0.3
         }
       ]
     },
@@ -326,42 +343,42 @@
       id: 5,
       name: '聯考魔鬼考場',
       stars: 5,
-      hint: '雙走道老師包夾！',
-      timeLimit: 115,
-      neighbors: { left: 20, right: 20, front: 30, back: 30 },
+      hint: '雙快巡＋必配技能破百！',
+      timeLimit: 85,
+      neighbors: { left: 18, right: 18, front: 28, back: 28 },
       geniusDir: null,
       podium: {
-        baseDetectRate: 80,
-        coneRange: 395,
-        coneHalfAngle: 0.42,
-        distractedRange: [1.7, 2.7],
-        warningTime: 0.62,
-        scanDuration: [3.8, 5.2],
-        scanSpeed: 1.25,
-        stareChance: 0.38
+        baseDetectRate: 118,
+        coneRange: 410,
+        coneHalfAngle: 0.48,
+        distractedRange: [1.0, 1.8],
+        warningTime: 0.44,
+        scanDuration: [4.6, 6.0],
+        scanSpeed: 1.38,
+        stareChance: 0.48
       },
       aisleTeachers: [
         {
-          pathKey: 'centerFigureLeft',
+          pathKey: 'innerCenterLoop',
           startIndex: 0,
-          speed: 98,
-          coneRange: 255,
-          coneHalfAngle: 0.39,
-          baseDetectRate: 72,
-          pauseChance: 0.65,
+          speed: 120,
+          coneRange: 295,
+          coneHalfAngle: 0.46,
+          baseDetectRate: 112,
+          pauseChance: 0.85,
           pauseDuration: [1.0, 1.6],
-          reverseChance: 0.25
+          reverseChance: 0.4
         },
         {
           pathKey: 'centerFigureRight',
           startIndex: 2,
-          speed: 102,
-          coneRange: 255,
-          coneHalfAngle: 0.39,
-          baseDetectRate: 72,
-          pauseChance: 0.65,
+          speed: 120,
+          coneRange: 295,
+          coneHalfAngle: 0.46,
+          baseDetectRate: 112,
+          pauseChance: 0.85,
           pauseDuration: [1.0, 1.6],
-          reverseChance: 0.25
+          reverseChance: 0.4
         }
       ]
     }

@@ -650,7 +650,7 @@
       if (skillKey === 'decoy') {
         st.usesLeft--;
         st.cooldown = cfg.cooldown;
-        // Pick a corner classmate (preferring one closer to an aisle teacher)
+        // Distract ONLY ONE teacher: nearest active AisleTeacher within 380px, else PodiumTeacher
         const corners = this.classmates.filter((c) => !c.isAdjacent());
         let chosenTeacher = null;
         let bestDist = Infinity;
@@ -662,12 +662,10 @@
             chosenTeacher = t;
           }
         });
-        if (!chosenTeacher && this.aisleTeachers.length > 0) {
-          chosenTeacher = this.aisleTeachers[0];
-        }
+        const distractAisle = Boolean(chosenTeacher && bestDist <= 380);
 
         let targetCorner = pickRandom(corners);
-        if (chosenTeacher && corners.length > 0) {
+        if (distractAisle && corners.length > 0) {
           targetCorner = corners.reduce((best, c) =>
             Math.hypot(c.deskX - chosenTeacher.x, c.deskY - chosenTeacher.y) <
             Math.hypot(best.deskX - chosenTeacher.x, best.deskY - chosenTeacher.y)
@@ -676,17 +674,19 @@
           );
         }
 
-        targetCorner.decoyTimer = cfg.aisleDistractTime + 1.2;
+        targetCorner.decoyTimer = (distractAisle ? cfg.aisleDistractTime : cfg.podiumDistractTime) + 1.1;
         targetCorner.decoyText = '🙋 老師！這題看不懂！';
         this.sound.playSkill('decoy');
 
-        if (chosenTeacher) {
+        if (distractAisle) {
           const standX = targetCorner.col === 0 ? 100 : 855;
           const standY = targetCorner.deskY;
           chosenTeacher.distractWithDecoy(standX, standY, targetCorner.deskX, targetCorner.deskY, cfg.aisleDistractTime);
+          this.showToast('角落同學引開了走道老師！但小心講台老師！', false, 2.5);
+        } else {
+          this.podiumTeacher.distractWithDecoy(targetCorner.deskX, targetCorner.deskY, cfg.podiumDistractTime);
+          this.showToast('角落同學引開了講台老師！快趁機抄！', false, 2.5);
         }
-        this.podiumTeacher.distractWithDecoy(targetCorner.deskX, targetCorner.deskY, cfg.podiumDistractTime);
-        this.showToast('角落同學舉手問問題！雙老師都被引開了，快抄！', false, 2.6);
         return;
       }
 
@@ -728,8 +728,8 @@
 
         this.showToast(
           heardCount > 0
-            ? '暗號發出！鄰座把考卷推近 (1.75x 速)，但老師好像聽到了！'
-            : '暗號成功！鄰座把考卷推近，6 秒內抄寫 1.75 倍速！',
+            ? '暗號發出！鄰座把考卷推近 (1.55x 速)，但老師好像聽到了！'
+            : '暗號成功！鄰座把考卷推近，5 秒內抄寫 1.55 倍速！',
           heardCount > 0,
           2.6
         );
@@ -1018,7 +1018,8 @@
 
       const checkTeacher = (teacher, isPodium) => {
         if (p.isInvulnerable() || !isRisky || !teacher.isVisionActive()) {
-          teacher.suspicion = Math.max(0, teacher.suspicion - 42 * dt);
+          const decayRate = teacher.isVisionActive() && !p.isInvulnerable() ? 14 : 22;
+          teacher.suspicion = Math.max(0, teacher.suspicion - decayRate * dt);
           return false;
         }
 
@@ -1053,7 +1054,7 @@
             return true;
           }
         } else {
-          teacher.suspicion = Math.max(0, teacher.suspicion - 42 * dt);
+          teacher.suspicion = Math.max(0, teacher.suspicion - 22 * dt);
         }
         return false;
       };
@@ -1082,7 +1083,7 @@
 
       p.hp = Math.max(0, p.hp - damage);
       p.caughtCount++;
-      p.graceTimer = 1.65;
+      p.graceTimer = 1.15;
       p.action = 'idle';
       p.skillStates.cheatSheet.activeTimer = 0;
       p.skillStates.binoculars.activeTimer = 0;

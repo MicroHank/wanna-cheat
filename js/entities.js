@@ -400,9 +400,11 @@
         const diff = normalizeAngle(this.targetAngle - this.facingAngle);
         this.facingAngle += diff * Math.min(1, dt * 7);
 
-        // When passing alongside the player's desk row (y ~ 385) in inner aisles, occasionally turn & inspect!
+        // When passing along inner aisles (y ~ 265, 385, 495), frequently turn & inspect!
         const inInnerAisle = Math.abs(this.x - 355) < 12 || Math.abs(this.x - 605) < 12;
-        if (inInnerAisle && Math.abs(this.y - 385) < 18 && Math.abs(this.y - this.lastCheckY) > 100) {
+        const atCheckSpot =
+          Math.abs(this.y - 265) < 18 || Math.abs(this.y - 385) < 18 || Math.abs(this.y - 495) < 18;
+        if (inInnerAisle && atCheckSpot && Math.abs(this.y - this.lastCheckY) > 95) {
           this.lastCheckY = this.y;
           if (Math.random() < this.cfg.pauseChance) {
             this.state = 'pauseLook';
