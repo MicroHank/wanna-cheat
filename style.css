@@ -61,6 +61,9 @@ button, .dir-btn, .skill-card, #gameCanvas {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
   background: linear-gradient(180deg, var(--chalk-green), var(--chalk-dark));
   border: 2px solid #8a6d43;
   border-radius: 12px;
@@ -219,9 +222,25 @@ button, .dir-btn, .skill-card, #gameCanvas {
   80% { transform: translateX(3px); }
 }
 
+/* Main Play Layout (Desktop: classroom left + skills right sidebar) */
+.play-layout {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: center;
+  gap: 16px;
+  overflow: hidden;
+}
+
 /* Stage Area */
 .stage-area {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -234,7 +253,6 @@ button, .dir-btn, .skill-card, #gameCanvas {
   width: 100%;
   height: 100%;
   min-height: 0;
-  max-width: 1080px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -242,12 +260,12 @@ button, .dir-btn, .skill-card, #gameCanvas {
 }
 
 #gameCanvas {
+  height: 100%;
+  width: auto;
   max-width: 100%;
   max-height: 100%;
   min-width: 0;
   min-height: 0;
-  width: auto;
-  height: auto;
   aspect-ratio: 640 / 840;
   border-radius: 12px;
   border: 3px solid #7f613b;
@@ -290,32 +308,53 @@ button, .dir-btn, .skill-card, #gameCanvas {
   border-color: #ffd1ce;
 }
 
-/* Bottom Control Dock */
+/* Control Dock (Desktop default: right-side skills sidebar only) */
 .control-dock {
+  width: 280px;
+  flex-shrink: 0;
+  align-self: center;
+  max-height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: stretch;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  gap: 10px;
   background: var(--paper);
   border: 2px solid #8a6d43;
-  border-radius: 12px;
-  padding: 8px 12px;
+  border-radius: 14px;
+  padding: 14px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  flex-shrink: 0;
+  overflow-y: auto;
 }
 
 .dock-section {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 .directions-section {
-  flex: 0.95;
+  display: none;
 }
 
 .skills-section {
-  flex: 1.55;
+  flex: 1;
+}
+
+.skills-section .dock-title {
+  display: none;
+}
+
+.desktop-key-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: #463f32;
+  text-align: center;
+  line-height: 1.45;
+  background: var(--paper-warm);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 7px 8px;
 }
 
 .dock-title {
@@ -430,8 +469,8 @@ button, .dir-btn, .skill-card, #gameCanvas {
 /* Skill Cards */
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
   flex: 1;
 }
 
@@ -441,12 +480,13 @@ button, .dir-btn, .skill-card, #gameCanvas {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 3px;
+  min-height: 92px;
   background: #f8f3e6;
   border: 2px solid #c9ba9a;
   border-bottom-width: 4px;
   border-radius: 10px;
-  padding: 5px 4px;
+  padding: 8px 6px;
   cursor: pointer;
   overflow: hidden;
   font-family: inherit;
@@ -893,9 +933,14 @@ button, .dir-btn, .skill-card, #gameCanvas {
 }
 
 /* Responsive & Mobile Mode: bottom-left D-pad + bottom-right skills */
-@media (max-width: 1180px) {
-  .skill-grid {
-    grid-template-columns: repeat(3, 1fr);
+@media (max-height: 700px) and (min-width: 901px) {
+  .control-dock {
+    padding: 10px;
+    gap: 8px;
+  }
+  .skill-card {
+    min-height: 74px;
+    padding: 5px 4px;
   }
 }
 
@@ -917,14 +962,31 @@ button, .dir-btn, .skill-card, #gameCanvas {
     gap: 6px;
   }
 
+  .play-layout {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #gameCanvas {
+    height: auto;
+    width: auto;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
   .control-dock {
+    width: 100%;
     flex-direction: row;
     align-items: stretch;
+    align-self: stretch;
+    max-height: none;
     justify-content: space-between;
     gap: 8px;
     padding: 6px;
+    overflow: visible;
   }
 
+  .desktop-key-hint,
   .dock-title,
   .dir-head kbd,
   .dir-risk {
@@ -932,6 +994,7 @@ button, .dir-btn, .skill-card, #gameCanvas {
   }
 
   .directions-section {
+    display: flex;
     flex: 0 0 46%;
     max-width: 215px;
     justify-content: center;

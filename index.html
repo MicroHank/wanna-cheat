@@ -54,16 +54,18 @@
       </div>
     </header>
 
-    <!-- Center Stage -->
-    <main class="stage-area">
-      <div class="canvas-wrapper" id="canvasWrapper">
-        <canvas id="gameCanvas" width="640" height="840"></canvas>
-        <div class="toast-banner" id="toastBanner" aria-live="polite"></div>
-      </div>
-    </main>
+    <!-- Main Play Area (Desktop: classroom left + skills right | Mobile: stacked) -->
+    <div class="play-layout">
+      <!-- Center Stage -->
+      <main class="stage-area">
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <canvas id="gameCanvas" width="640" height="840"></canvas>
+          <div class="toast-banner" id="toastBanner" aria-live="polite"></div>
+        </div>
+      </main>
 
-    <!-- Bottom Control Dock -->
-    <footer class="control-dock">
+      <!-- Control Dock (Desktop: right sidebar skills only | Mobile: bottom D-pad + skills) -->
+      <footer class="control-dock">
       <section class="dock-section directions-section" aria-label="偷看方向控制">
         <div class="dock-title">長按偷看方向（鍵盤 WASD / 方向鍵，或直接按住同學）</div>
         <div class="dir-pad">
@@ -91,6 +93,7 @@
       </section>
 
       <section class="dock-section skills-section" aria-label="作弊小技能">
+        <div class="desktop-key-hint">⌨️ WASD / 方向鍵偷看<br>數字 1~6 技能 · 空白鍵收起</div>
         <div class="dock-title">作弊小技能（按數字鍵 1~6，空白鍵收起道具）</div>
         <div class="skill-grid">
           <button class="skill-card" data-skill="cheatSheet" id="skillCheatSheet" type="button">
@@ -150,6 +153,7 @@
         </div>
       </section>
     </footer>
+    </div>
   </div>
 
   <!-- Title & Level Select Overlay -->
