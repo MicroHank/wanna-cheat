@@ -208,6 +208,7 @@
       timeLimit: 95,
       neighbors: { left: 55, right: 55, front: 30, back: 30 },
       geniusDir: null,
+      classmateGuard: { rate: 14, geniusRate: 18, decay: 18, shieldDuration: 3.5, tattleDelay: 1.15, tattleSuspicion: 26 },
       podium: {
         baseDetectRate: 68,
         coneRange: 355,
@@ -240,6 +241,7 @@
       timeLimit: 88,
       neighbors: { left: 32, right: 32, front: 48, back: 28 },
       geniusDir: 'front',
+      classmateGuard: { rate: 20, geniusRate: 28, decay: 18, shieldDuration: 4.5, tattleDelay: 1.1, tattleSuspicion: 28 },
       podium: {
         baseDetectRate: 82,
         coneRange: 375,
@@ -272,6 +274,7 @@
       timeLimit: 82,
       neighbors: { left: 24, right: 24, front: 28, back: 52 },
       geniusDir: 'back',
+      classmateGuard: { rate: 24, geniusRate: 32, decay: 17, shieldDuration: 5.0, tattleDelay: 1.05, tattleSuspicion: 30 },
       podium: {
         baseDetectRate: 95,
         coneRange: 390,
@@ -304,6 +307,7 @@
       timeLimit: 80,
       neighbors: { left: 20, right: 20, front: 28, back: 32 },
       geniusDir: null,
+      classmateGuard: { rate: 28, geniusRate: 35, decay: 16, shieldDuration: 5.5, tattleDelay: 1.0, tattleSuspicion: 32 },
       podium: {
         baseDetectRate: 108,
         coneRange: 400,
@@ -347,6 +351,7 @@
       timeLimit: 85,
       neighbors: { left: 18, right: 18, front: 28, back: 28 },
       geniusDir: null,
+      classmateGuard: { rate: 32, geniusRate: 38, decay: 15, shieldDuration: 6.0, tattleDelay: 0.95, tattleSuspicion: 35 },
       podium: {
         baseDetectRate: 118,
         coneRange: 410,
@@ -398,6 +403,18 @@
     '「時間到！交卷交卷，不要再偷瞄了！」'
   ];
 
+  const REFUSE_QUOTES = [
+    '「喂！不要抄我的！」',
+    '「自己寫啦！（遮住）」',
+    '「別偷看！不給抄！」',
+    '「再看我要跟老師說喔！」'
+  ];
+
+  const TATTLE_QUOTES = [
+    '「老師！他一直偷看我！」',
+    '「老師！旁邊有人作弊！」'
+  ];
+
   const VICTORY_QUOTES = {
     S: '「神不知鬼不覺，零失誤滿分！根本是考場忍者！」',
     A: '「雖然被懷疑了幾次，但成功拿到 100 分，好險！」',
@@ -414,6 +431,8 @@
     LEVELS,
     CAUGHT_QUOTES,
     TIMEOUT_QUOTES,
+    REFUSE_QUOTES,
+    TATTLE_QUOTES,
     VICTORY_QUOTES
   };
 })();

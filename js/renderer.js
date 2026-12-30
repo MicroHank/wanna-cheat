@@ -384,6 +384,26 @@
         ctx.textAlign = 'right';
         ctx.fillText('A+', px + 40, py + 11);
       }
+
+      // Shielding forearm / cover folder when classmate refuses to let player copy
+      if (cm && cm.isShielded()) {
+        ctx.fillStyle = 'rgba(246, 207, 169, 0.96)';
+        ctx.strokeStyle = '#b91c1c';
+        ctx.lineWidth = 2;
+        roundRect(ctx, px - 6, py + 2, 56, 17, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
+        roundRect(ctx, px - 1, py - 1, 46, 36, 4);
+        ctx.fill();
+
+        ctx.font = 'bold 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('🚫', 0, 0);
+      }
       ctx.restore();
 
       // Small eraser / pencil prop on desk corner
@@ -484,11 +504,34 @@
 
       ctx.restore();
 
-      // Decoy callout or tap-signal reply bubble
+      // Decoy callout, refusal bubble, or tap-signal reply bubble
       if (cm.decoyTimer > 0 && cm.decoyText) {
         this._drawBubble(ctx, cm.x, cm.y - 54, cm.decoyText, '#eef6ff', '#2b6cb0', null);
+      } else if (cm.refuseTextTimer > 0 && cm.refuseText) {
+        this._drawBubble(ctx, cm.x, cm.y - 58, cm.refuseText, '#fff0f0', '#dc2626', null);
       } else if (cm.signalTextTimer > 0 && cm.signalText) {
         this._drawBubble(ctx, cm.x, cm.y - 58, cm.signalText, '#fff8d6', '#d98212', null);
+      }
+
+      // Annoyance / guard gauge before classmate covers paper
+      if (cm.isAdjacent() && !cm.isShielded() && cm.guardMeter > 22 && cm.remainingPoints > 0) {
+        const gp = Math.min(1, cm.guardMeter / 100);
+        const bw = 44;
+        const bh = 7;
+        const gx = cm.x - bw / 2;
+        const gy = cm.y - 26;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        roundRect(ctx, gx, gy, bw, bh, 3.5);
+        ctx.fill();
+        ctx.fillStyle = gp > 0.7 ? '#dc2626' : '#f59e0b';
+        roundRect(ctx, gx + 1, gy + 1, (bw - 2) * gp, bh - 2, 3);
+        ctx.fill();
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('😠', cm.x, gy - 1);
+        ctx.restore();
       }
     }
 
@@ -503,8 +546,11 @@
       if (cm.dirKey === 'front') by = cm.deskY - 40;
       if (cm.dirKey === 'back') by = cm.deskY + 62;
 
+      const isShielded = cm.isShielded();
       const text = isDone
         ? `${cfg.shortLabel} · 已抄完`
+        : isShielded
+        ? `🚫 遮住 ${Math.ceil(cm.shieldTimer)}s`
         : cm.isGenius
         ? `⭐ ${cfg.shortLabel} ${pts}分`
         : `${cfg.shortLabel}[${cfg.hotkey}] ${pts}分`;
@@ -523,6 +569,8 @@
       // Pill body
       if (isDone) {
         ctx.fillStyle = '#8b8579';
+      } else if (isShielded) {
+        ctx.fillStyle = '#c92a2a';
       } else if (isTarget) {
         ctx.fillStyle = '#d97706';
       } else if (cm.isGenius) {

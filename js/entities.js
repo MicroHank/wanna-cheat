@@ -116,10 +116,38 @@
       this.paperTiltTimer = 0;
       this.signalText = '';
       this.signalTextTimer = 0;
+      this.guardMeter = 0;
+      this.shieldTimer = 0;
+      this.shieldMax = 4.0;
+      this.annoyedPeekTime = 0;
+      this.refuseText = '';
+      this.refuseTextTimer = 0;
     }
 
     isAdjacent() {
       return this.dirKey !== null;
+    }
+
+    isShielded() {
+      return this.shieldTimer > 0;
+    }
+
+    activateShield(duration, text) {
+      this.shieldTimer = duration;
+      this.shieldMax = duration;
+      this.guardMeter = 0;
+      this.annoyedPeekTime = 0;
+      this.paperTiltTimer = 0;
+      this.refuseText = text || '';
+      this.refuseTextTimer = 2.4;
+    }
+
+    clearShield() {
+      this.shieldTimer = 0;
+      this.guardMeter = 0;
+      this.annoyedPeekTime = 0;
+      this.refuseText = '';
+      this.refuseTextTimer = 0;
     }
 
     update(dt) {
@@ -134,6 +162,16 @@
       if (this.signalTextTimer > 0) {
         this.signalTextTimer = Math.max(0, this.signalTextTimer - dt);
         if (this.signalTextTimer === 0) this.signalText = '';
+      }
+      if (this.shieldTimer > 0) {
+        this.shieldTimer = Math.max(0, this.shieldTimer - dt);
+        if (this.shieldTimer === 0) {
+          this.annoyedPeekTime = 0;
+        }
+      }
+      if (this.refuseTextTimer > 0) {
+        this.refuseTextTimer = Math.max(0, this.refuseTextTimer - dt);
+        if (this.refuseTextTimer === 0) this.refuseText = '';
       }
     }
   }

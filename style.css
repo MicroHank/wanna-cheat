@@ -348,6 +348,15 @@ html, body {
   background: #ece7dc;
 }
 
+.dir-btn.shielded {
+  background: #ffe8e6;
+  border-color: #d9463e;
+}
+
+.dir-btn.shielded .dir-pts {
+  color: #c92a2a;
+}
+
 .dir-head {
   font-size: 15px;
   font-weight: 800;

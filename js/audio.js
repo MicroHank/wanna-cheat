@@ -108,6 +108,18 @@
       this._playTone(990, 1180, 0.14, 'sine', 0.07, 0.08);
     }
 
+    playRefuse() {
+      this.init();
+      this._playTone(270, 210, 0.11, 'square', 0.075);
+      this._playTone(215, 165, 0.14, 'square', 0.065, 0.09);
+    }
+
+    playTattle() {
+      this.init();
+      this._playTone(690, 980, 0.09, 'sawtooth', 0.075);
+      this._playTone(760, 1120, 0.13, 'sawtooth', 0.08, 0.09);
+    }
+
     playWin() {
       this.init();
       // Classic school chime motif

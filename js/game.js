@@ -9,6 +9,8 @@
     LEVELS,
     CAUGHT_QUOTES,
     TIMEOUT_QUOTES,
+    REFUSE_QUOTES,
+    TATTLE_QUOTES,
     VICTORY_QUOTES
   } = window.CheatGame.CONFIG;
   const { SoundFX } = window.CheatGame;
@@ -702,9 +704,11 @@
         const replies = ['👌 推近了！', '✌️ 快抄這題', '👍 幫你傾斜！', '😉 趁現在！'];
         this.classmates.forEach((cm) => {
           if (cm.isAdjacent() && cm.remainingPoints > 0) {
+            const brokeShield = cm.isShielded();
+            cm.clearShield();
             cm.paperTiltTimer = cfg.duration;
             cm.signalTextTimer = 2.1;
-            cm.signalText = pickRandom(replies);
+            cm.signalText = brokeShield ? '好啦好啦借你看！' : pickRandom(replies);
           }
         });
 
@@ -814,7 +818,14 @@
       if (this.hitFlash > 0) this.hitFlash = Math.max(0, this.hitFlash - dt * 2.4);
 
       p.update(dt);
-      this.classmates.forEach((cm) => cm.update(dt));
+      const activePeekDir = p.getActivePeekDir();
+      const guardDecay = this.currentLevel.classmateGuard.decay;
+      this.classmates.forEach((cm) => {
+        cm.update(dt);
+        if (cm.isAdjacent() && !cm.isShielded() && cm.dirKey !== activePeekDir) {
+          cm.guardMeter = Math.max(0, cm.guardMeter - guardDecay * dt);
+        }
+      });
       this.podiumTeacher.update(dt);
       this.aisleTeachers.forEach((t) => t.update(dt));
 
@@ -822,6 +833,7 @@
         const cm = this.eraserProp.targetClassmate;
         const ev = this.eraserProp.update(dt, p.seatX, p.seatY);
         if (ev === 'pickedUp') {
+          cm.clearShield();
           this.sound.playNeighborDone();
           this._spawnFloatingText(cm.deskX, cm.deskY - 26, '撿起來了！', '#1a9d57', 20, 1.5);
           this.showToast('同學撿起橡皮擦並偷寫了答案！快按 [4] 或點他要回來！', false, 3.0);
@@ -870,11 +882,51 @@
       if (peekDir) {
         const cm = this.classmates.find((c) => c.dirKey === peekDir);
         const cfg = DIRECTIONS[peekDir];
-        if (cm && cm.remainingPoints > 0) {
+        const guardCfg = this.currentLevel.classmateGuard;
+        if (cm && cm.isShielded()) {
+          // Classmate refuses to let player copy — zero points, and persistent peeking triggers tattling!
+          cm.annoyedPeekTime += dt;
+          this.copyTextAccum += dt;
+          if (this.copyTextAccum > 0.7) {
+            this.copyTextAccum = 0;
+            this._spawnFloatingText(cm.deskX, cm.deskY - 20, '遮住了！抄不到！', '#c92a2a', 17, 0.75);
+          }
+          if (cm.annoyedPeekTime >= guardCfg.tattleDelay) {
+            cm.annoyedPeekTime = 0;
+            cm.refuseText = pickRandom(TATTLE_QUOTES);
+            cm.refuseTextTimer = 2.4;
+            this.sound.playTattle();
+
+            // Alert nearest non-distracted teacher (or fallback to podiumTeacher)
+            let targetTeacher = null;
+            let bestDist = Infinity;
+            [this.podiumTeacher, ...this.aisleTeachers].forEach((t) => {
+              if (!t || t.state === 'eraserDistracted' || t.state === 'walkToDecoy') return;
+              const d = Math.hypot(t.x - p.seatX, t.y - p.seatY);
+              if (d < bestDist) {
+                bestDist = d;
+                targetTeacher = t;
+              }
+            });
+            if (!targetTeacher) targetTeacher = this.podiumTeacher;
+            targetTeacher.suspicion = Math.min(95, targetTeacher.suspicion + guardCfg.tattleSuspicion);
+            targetTeacher.say('「嗯？誰在作弊？」', 2.0);
+            if (targetTeacher instanceof AisleTeacher && targetTeacher.state === 'patrol') {
+              targetTeacher.state = 'pauseLook';
+              targetTeacher.stateTimer = 1.1;
+              targetTeacher.targetAngle = Math.atan2(p.seatY - targetTeacher.y, p.seatX - targetTeacher.x);
+            }
+            this._spawnFloatingText(cm.deskX, cm.deskY - 34, '被打小報告！', '#dc2626', 20, 1.3);
+            this.showToast('同學不爽打小報告了！老師警覺度大增！', true, 2.3);
+          }
+        } else if (cm && cm.remainingPoints > 0) {
           const boost = p.signalBuffTimer > 0 ? SKILLS.tapSignal.copyBoostMult : 1.0;
           const gain = Math.min(cm.remainingPoints, cfg.copyRate * boost * dt);
           cm.remainingPoints -= gain;
           p.score = Math.min(100, p.score + gain);
+          // Build classmate annoyance while being stared at
+          const gRate = (cm.isGenius ? guardCfg.geniusRate : guardCfg.rate) * (p.signalBuffTimer > 0 ? 0.35 : 1.0);
+          cm.guardMeter = Math.min(100, cm.guardMeter + gRate * dt);
           this.copyTextAccum += gain;
           this.sound.playWriteTick();
           if (this.copyTextAccum >= 1) {
@@ -889,6 +941,11 @@
             this.sound.playNeighborDone();
             this._spawnFloatingText(cm.deskX, cm.deskY - 26, '抄完啦！', '#d97706', 20, 1.3);
             this.showToast(`${cfg.label}已經被抄乾了，快換方向！`, false, 1.8);
+          } else if (cm.guardMeter >= 100) {
+            cm.activateShield(guardCfg.shieldDuration, pickRandom(REFUSE_QUOTES));
+            this.sound.playRefuse();
+            this._spawnFloatingText(cm.deskX, cm.deskY - 30, '不給抄！', '#dc2626', 21, 1.35);
+            this.showToast(`${cfg.label} 把考卷遮起來了！快換方向或用 [6] 敲桌暗號！`, true, 2.4);
           }
         } else if (cm && cm.remainingPoints <= 0) {
           // Small hint if player keeps holding depleted neighbor
@@ -1190,11 +1247,20 @@
       Object.keys(DIRECTIONS).forEach((dirKey) => {
         const cm = this.classmates.find((c) => c.dirKey === dirKey);
         const pts = cm ? Math.ceil(Math.max(0, cm.remainingPoints)) : 0;
+        const isShielded = Boolean(cm && cm.isShielded());
         const btn = this.dom.dirBtns[dirKey];
         const ptsEl = this.dom.dirPts[dirKey];
-        ptsEl.textContent = pts <= 0 ? '已抄完' : cm && cm.isGenius ? `⭐ ${pts}分` : `${pts}分`;
+        ptsEl.textContent =
+          pts <= 0
+            ? '已抄完'
+            : isShielded
+            ? `🚫 遮住 ${Math.ceil(cm.shieldTimer)}s`
+            : cm && cm.isGenius
+            ? `⭐ ${pts}分`
+            : `${pts}分`;
         btn.classList.toggle('active', activeDir === dirKey);
         btn.classList.toggle('depleted', pts <= 0);
+        btn.classList.toggle('shielded', isShielded && pts > 0);
       });
 
       // Skill cards
