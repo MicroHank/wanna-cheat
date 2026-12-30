@@ -135,6 +135,27 @@
       retrieveSuspMult: 1.45,
       catchDamage: 25,
       extraConeAngle: 0.1
+    },
+    decoy: {
+      key: 'decoy',
+      hotkey: '5',
+      name: '同學打掩護',
+      maxUses: 2,
+      cooldown: 16.0,
+      aisleDistractTime: 5.0,
+      podiumDistractTime: 3.5
+    },
+    tapSignal: {
+      key: 'tapSignal',
+      hotkey: '6',
+      name: '敲桌暗號',
+      duration: 6.0,
+      copyBoostMult: 1.75,
+      suspicionReduceMult: 0.7,
+      noiseSuspicionAdd: 22,
+      noiseRange: 360,
+      maxUses: 2,
+      cooldown: 15.0
     }
   };
 

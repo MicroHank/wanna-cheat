@@ -92,6 +92,13 @@
         this._playTone(580, 220, 0.16, 'sine', 0.1);
         this._playTone(300, 170, 0.09, 'triangle', 0.09, 0.18);
         this._playTone(240, 150, 0.07, 'triangle', 0.06, 0.28);
+      } else if (skillKey === 'decoy') {
+        this._playTone(440, 660, 0.11, 'triangle', 0.09);
+        this._playTone(660, 880, 0.15, 'sine', 0.09, 0.1);
+      } else if (skillKey === 'tapSignal') {
+        this._playTone(220, 110, 0.055, 'triangle', 0.13);
+        this._playTone(240, 115, 0.055, 'triangle', 0.13, 0.12);
+        this._playTone(260, 125, 0.06, 'triangle', 0.11, 0.26);
       }
     }
 

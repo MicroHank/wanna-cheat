@@ -290,11 +290,11 @@ html, body {
 }
 
 .directions-section {
-  flex: 1.05;
+  flex: 0.95;
 }
 
 .skills-section {
-  flex: 1.15;
+  flex: 1.55;
 }
 
 .dock-title {
@@ -405,7 +405,7 @@ html, body {
 /* Skill Cards */
 .skill-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 7px;
   flex: 1;
 }
@@ -868,6 +868,12 @@ html, body {
 }
 
 /* Responsive & Mobile Mode: bottom-left D-pad + bottom-right skills */
+@media (max-width: 1180px) {
+  .skill-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 960px) {
   .level-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -960,22 +966,22 @@ html, body {
   .skill-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-    gap: 6px;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 5px;
     height: 100%;
   }
 
   .skill-card {
-    padding: 4px;
-    min-height: 66px;
+    padding: 3px 4px;
+    min-height: 46px;
   }
 
   .skill-icon {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .skill-name {
-    font-size: 13px;
+    font-size: 12px;
   }
 }
 

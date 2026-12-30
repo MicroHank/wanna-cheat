@@ -59,6 +59,11 @@
       const pDeskY = LAYOUT.deskRows[LAYOUT.playerRow];
       this._drawDesk(ctx, pDeskX, pDeskY, true, false, false, null);
 
+      // 4.5. Desk-knock sound waves
+      if (state.soundWaves && state.soundWaves.length > 0) {
+        this._drawSoundWaves(ctx, state.soundWaves);
+      }
+
       // 5. Eraser prop (if active)
       if (state.eraserProp) {
         this._drawEraserProp(ctx, state.eraserProp, state.time, state.player);
@@ -331,17 +336,40 @@
       ctx.lineWidth = isPlayerDesk ? 2.5 : 1.8;
       ctx.stroke();
 
-      // Exam paper on desk
-      const px = cx - 22;
-      const py = cy - 17;
+      // Exam paper on desk (shifts/tilts toward center player when tapSignal is active)
+      let shiftX = 0;
+      let shiftY = 0;
+      let tiltAngle = 0;
+      const isTilted = Boolean(cm && cm.paperTiltTimer > 0);
+      if (isTilted) {
+        if (cm.dirKey === 'left') {
+          shiftX = 16;
+          tiltAngle = 0.2;
+        } else if (cm.dirKey === 'right') {
+          shiftX = -16;
+          tiltAngle = -0.2;
+        } else if (cm.dirKey === 'front') {
+          shiftY = 9;
+          tiltAngle = 0.08;
+        } else if (cm.dirKey === 'back') {
+          shiftY = -9;
+          tiltAngle = -0.08;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(cx + shiftX, cy + shiftY);
+      ctx.rotate(tiltAngle);
+      const px = -22;
+      const py = -17;
       ctx.fillStyle = cm && cm.isAdjacent() && cm.remainingPoints <= 0 ? '#e3dfd6' : '#fffdf8';
       ctx.fillRect(px, py, 44, 34);
-      ctx.strokeStyle = '#c9bfae';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = isTilted ? '#d98212' : '#c9bfae';
+      ctx.lineWidth = isTilted ? 2.4 : 1;
       ctx.strokeRect(px, py, 44, 34);
 
       // Tiny ruled lines on paper
-      ctx.strokeStyle = '#bdb39e';
+      ctx.strokeStyle = isTilted ? '#a97932' : '#bdb39e';
       ctx.lineWidth = 1;
       for (let i = 0; i < 4; i++) {
         ctx.beginPath();
@@ -356,6 +384,7 @@
         ctx.textAlign = 'right';
         ctx.fillText('A+', px + 40, py + 11);
       }
+      ctx.restore();
 
       // Small eraser / pencil prop on desk corner
       ctx.fillStyle = '#f2d34c';
@@ -380,11 +409,25 @@
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Writing hand
+      // Writing hand (or raised hand when acting as decoy)
       ctx.fillStyle = '#f6cfa9';
-      ctx.beginPath();
-      ctx.arc(16 + wobble, -17, 5, 0, Math.PI * 2);
-      ctx.fill();
+      if (cm.decoyTimer > 0) {
+        const wave = Math.sin(time * 14) * 3;
+        ctx.strokeStyle = '#f6cfa9';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(15, -4);
+        ctx.lineTo(22 + wave, -28);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(22 + wave, -29, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(16 + wobble, -17, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Head
       ctx.fillStyle = '#f6cfa9';
@@ -430,7 +473,23 @@
         ctx.stroke();
       }
 
+      // Highlight pulse if distracting teacher (decoy)
+      if (cm.decoyTimer > 0) {
+        ctx.strokeStyle = `rgba(52, 119, 198, ${0.65 + 0.35 * Math.sin(time * 10)})`;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, -1, 22 + Math.sin(time * 8) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.restore();
+
+      // Decoy callout or tap-signal reply bubble
+      if (cm.decoyTimer > 0 && cm.decoyText) {
+        this._drawBubble(ctx, cm.x, cm.y - 54, cm.decoyText, '#eef6ff', '#2b6cb0', null);
+      } else if (cm.signalTextTimer > 0 && cm.signalText) {
+        this._drawBubble(ctx, cm.x, cm.y - 58, cm.signalText, '#fff8d6', '#d98212', null);
+      }
     }
 
     _drawNeighborBadge(ctx, cm, isTarget, isHover) {
@@ -950,6 +1009,20 @@
       ctx.lineWidth = 1.3;
       ctx.strokeRect(-11, -7, 22, 14);
       ctx.restore();
+    }
+
+    _drawSoundWaves(ctx, soundWaves) {
+      soundWaves.forEach((sw) => {
+        const alpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = '#d98212';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
     }
 
     _drawParticles(ctx, particles) {

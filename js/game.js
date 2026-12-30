@@ -20,6 +20,7 @@
     FloatingText,
     Particle,
     EraserProp,
+    SoundWave,
     normalizeAngle
   } = window.CheatGame.Entities;
   const { GameRenderer } = window.CheatGame;
@@ -65,6 +66,7 @@
       this.aisleTeachers = [];
       this.floatingTexts = [];
       this.particles = [];
+      this.soundWaves = [];
       this.eraserProp = null;
 
       this.timeLeft = 95;
@@ -150,21 +152,28 @@
           cheatSheet: document.getElementById('skillCheatSheet'),
           binoculars: document.getElementById('skillBinoculars'),
           restroom: document.getElementById('skillRestroom'),
-          eraser: document.getElementById('skillEraser')
+          eraser: document.getElementById('skillEraser'),
+          decoy: document.getElementById('skillDecoy'),
+          tapSignal: document.getElementById('skillTapSignal')
         },
         skillUses: {
           cheatSheet: document.getElementById('usesCheatSheet'),
           binoculars: document.getElementById('usesBinoculars'),
           restroom: document.getElementById('usesRestroom'),
-          eraser: document.getElementById('usesEraser')
+          eraser: document.getElementById('usesEraser'),
+          decoy: document.getElementById('usesDecoy'),
+          tapSignal: document.getElementById('usesTapSignal')
         },
         skillCd: {
           cheatSheet: document.getElementById('cdCheatSheet'),
           binoculars: document.getElementById('cdBinoculars'),
           restroom: document.getElementById('cdRestroom'),
-          eraser: document.getElementById('cdEraser')
+          eraser: document.getElementById('cdEraser'),
+          decoy: document.getElementById('cdDecoy'),
+          tapSignal: document.getElementById('cdTapSignal')
         },
-        badgeEraser: document.getElementById('badgeEraser')
+        badgeEraser: document.getElementById('badgeEraser'),
+        badgeTapSignal: document.getElementById('badgeTapSignal')
       };
     }
 
@@ -251,6 +260,8 @@
         else if (e.code === 'Digit2' || e.code === 'Numpad2') this.triggerSkill('binoculars');
         else if (e.code === 'Digit3' || e.code === 'Numpad3') this.triggerSkill('restroom');
         else if (e.code === 'Digit4' || e.code === 'Numpad4') this.triggerSkill('eraser');
+        else if (e.code === 'Digit5' || e.code === 'Numpad5') this.triggerSkill('decoy');
+        else if (e.code === 'Digit6' || e.code === 'Numpad6') this.triggerSkill('tapSignal');
         else if (e.code === 'Space') this.cancelActiveTool();
       });
 
@@ -407,6 +418,7 @@
       this.timeLeft = lvl.timeLimit;
       this.floatingTexts = [];
       this.particles = [];
+      this.soundWaves = [];
       this.eraserProp = null;
       this.heldDirStack = [];
       this.pointerDir = null;
@@ -632,6 +644,95 @@
         p.action = 'skill_binoculars';
         this.sound.playSkill('binoculars');
         this.showToast('舉起望遠鏡偷看遠處學霸！超顯眼請小心！（空白鍵收起）', false, 2.4);
+        return;
+      }
+
+      if (skillKey === 'decoy') {
+        st.usesLeft--;
+        st.cooldown = cfg.cooldown;
+        // Pick a corner classmate (preferring one closer to an aisle teacher)
+        const corners = this.classmates.filter((c) => !c.isAdjacent());
+        let chosenTeacher = null;
+        let bestDist = Infinity;
+        this.aisleTeachers.forEach((t) => {
+          if (t.state === 'walkToDecoy' || t.state === 'eraserDistracted') return;
+          const d = Math.hypot(t.x - p.seatX, t.y - p.seatY);
+          if (d < bestDist) {
+            bestDist = d;
+            chosenTeacher = t;
+          }
+        });
+        if (!chosenTeacher && this.aisleTeachers.length > 0) {
+          chosenTeacher = this.aisleTeachers[0];
+        }
+
+        let targetCorner = pickRandom(corners);
+        if (chosenTeacher && corners.length > 0) {
+          targetCorner = corners.reduce((best, c) =>
+            Math.hypot(c.deskX - chosenTeacher.x, c.deskY - chosenTeacher.y) <
+            Math.hypot(best.deskX - chosenTeacher.x, best.deskY - chosenTeacher.y)
+              ? c
+              : best
+          );
+        }
+
+        targetCorner.decoyTimer = cfg.aisleDistractTime + 1.2;
+        targetCorner.decoyText = '🙋 老師！這題看不懂！';
+        this.sound.playSkill('decoy');
+
+        if (chosenTeacher) {
+          const standX = targetCorner.col === 0 ? 100 : 855;
+          const standY = targetCorner.deskY;
+          chosenTeacher.distractWithDecoy(standX, standY, targetCorner.deskX, targetCorner.deskY, cfg.aisleDistractTime);
+        }
+        this.podiumTeacher.distractWithDecoy(targetCorner.deskX, targetCorner.deskY, cfg.podiumDistractTime);
+        this.showToast('角落同學舉手問問題！雙老師都被引開了，快抄！', false, 2.6);
+        return;
+      }
+
+      if (skillKey === 'tapSignal') {
+        st.usesLeft--;
+        st.cooldown = cfg.cooldown;
+        p.signalBuffTimer = cfg.duration;
+        this.sound.playSkill('tapSignal');
+        this.soundWaves.push(new SoundWave(p.seatX, p.seatY - 12, 220, 0.72));
+        this.soundWaves.push(new SoundWave(p.seatX, p.seatY - 12, 340, 1.05));
+        this._spawnFloatingText(p.seatX, p.seatY - 28, '叩！叩！(暗號)', '#d98212', 20, 1.2);
+
+        const replies = ['👌 推近了！', '✌️ 快抄這題', '👍 幫你傾斜！', '😉 趁現在！'];
+        this.classmates.forEach((cm) => {
+          if (cm.isAdjacent() && cm.remainingPoints > 0) {
+            cm.paperTiltTimer = cfg.duration;
+            cm.signalTextTimer = 2.1;
+            cm.signalText = pickRandom(replies);
+          }
+        });
+
+        // Nearby teachers hear the knock
+        const allTeachers = [this.podiumTeacher, ...this.aisleTeachers];
+        let heardCount = 0;
+        allTeachers.forEach((t) => {
+          if (!t || t.state === 'eraserDistracted' || t.state === 'walkToDecoy') return;
+          const dist = Math.hypot(t.x - p.seatX, t.y - p.seatY);
+          if (dist <= cfg.noiseRange && t.isVisionActive()) {
+            t.suspicion = Math.min(88, t.suspicion + cfg.noiseSuspicionAdd);
+            t.say('「誰在敲桌子？」', 1.7);
+            heardCount++;
+            if (t instanceof AisleTeacher && t.state === 'patrol') {
+              t.state = 'pauseLook';
+              t.stateTimer = 0.85;
+              t.targetAngle = Math.atan2(p.seatY - t.y, p.seatX - t.x);
+            }
+          }
+        });
+
+        this.showToast(
+          heardCount > 0
+            ? '暗號發出！鄰座把考卷推近 (1.75x 速)，但老師好像聽到了！'
+            : '暗號成功！鄰座把考卷推近，6 秒內抄寫 1.75 倍速！',
+          heardCount > 0,
+          2.6
+        );
       }
     }
 
@@ -756,8 +857,9 @@
       // Vision cone detection
       this._updateDetection(dt);
 
-      // Particles & floating texts
+      // Particles, sound waves & floating texts
       this.particles = this.particles.filter((pt) => pt.update(dt));
+      this.soundWaves = this.soundWaves.filter((sw) => sw.update(dt));
       this.floatingTexts = this.floatingTexts.filter((ft) => ft.update(dt));
     }
 
@@ -769,7 +871,8 @@
         const cm = this.classmates.find((c) => c.dirKey === peekDir);
         const cfg = DIRECTIONS[peekDir];
         if (cm && cm.remainingPoints > 0) {
-          const gain = Math.min(cm.remainingPoints, cfg.copyRate * dt);
+          const boost = p.signalBuffTimer > 0 ? SKILLS.tapSignal.copyBoostMult : 1.0;
+          const gain = Math.min(cm.remainingPoints, cfg.copyRate * boost * dt);
           cm.remainingPoints -= gain;
           p.score = Math.min(100, p.score + gain);
           this.copyTextAccum += gain;
@@ -930,6 +1033,9 @@
           let mult = 1.0;
           if (p.action.startsWith('peek_')) {
             mult = DIRECTIONS[p.action.slice(5)].suspicionMult;
+            if (p.signalBuffTimer > 0) {
+              mult *= SKILLS.tapSignal.suspicionReduceMult;
+            }
           } else if (p.action === 'skill_cheatSheet') {
             mult = isPodium ? SKILLS.cheatSheet.podiumSuspMult : SKILLS.cheatSheet.aisleSuspMult;
           } else if (p.action === 'skill_binoculars') {
@@ -1101,7 +1207,8 @@
         const isActive =
           (skillKey === 'cheatSheet' && p.action === 'skill_cheatSheet') ||
           (skillKey === 'binoculars' && p.action === 'skill_binoculars') ||
-          (skillKey === 'restroom' && p.action === 'skill_restroom');
+          (skillKey === 'restroom' && p.action === 'skill_restroom') ||
+          (skillKey === 'tapSignal' && p.signalBuffTimer > 0);
 
         const isEraserReady =
           skillKey === 'eraser' && this.eraserProp && this.eraserProp.state === 'heldByClassmate';
@@ -1125,6 +1232,9 @@
             ? '要回中…'
             : '等同學撿起';
         }
+        if (skillKey === 'tapSignal' && this.dom.badgeTapSignal && p.signalBuffTimer > 0) {
+          this.dom.badgeTapSignal.textContent = `加速 ${Math.ceil(p.signalBuffTimer)}s`;
+        }
         card.disabled =
           !isActive &&
           !isEraserReady &&
@@ -1141,6 +1251,7 @@
         aisleTeachers: this.aisleTeachers,
         floatingTexts: this.floatingTexts,
         particles: this.particles,
+        soundWaves: this.soundWaves,
         eraserProp: this.eraserProp,
         hoverDir: this.hoverDir,
         currentExtraAngle: this._getCurrentExtraAngle(),

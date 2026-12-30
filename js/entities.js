@@ -35,11 +35,14 @@
       this.restroomPhase = 'none'; // toDoor | studying | toSeat
       this.restroomAwarded = 0;
       this.retrieveDir = null;
+      this.signalBuffTimer = 0;
       this.skillStates = {
         cheatSheet: { usesLeft: SKILLS.cheatSheet.maxUses, cooldown: 0, activeTimer: 0 },
         binoculars: { usesLeft: SKILLS.binoculars.maxUses, cooldown: 0, activeTimer: 0 },
         restroom: { usesLeft: SKILLS.restroom.maxUses, cooldown: 0, activeTimer: 0 },
-        eraser: { usesLeft: SKILLS.eraser.maxUses, cooldown: 0, activeTimer: 0 }
+        eraser: { usesLeft: SKILLS.eraser.maxUses, cooldown: 0, activeTimer: 0 },
+        decoy: { usesLeft: SKILLS.decoy.maxUses, cooldown: 0, activeTimer: 0 },
+        tapSignal: { usesLeft: SKILLS.tapSignal.maxUses, cooldown: 0, activeTimer: 0 }
       };
       this.binoTargetX = LAYOUT.deskCols[0];
       this.binoTargetY = LAYOUT.deskRows[0];
@@ -59,6 +62,9 @@
     update(dt) {
       if (this.graceTimer > 0) {
         this.graceTimer = Math.max(0, this.graceTimer - dt);
+      }
+      if (this.signalBuffTimer > 0) {
+        this.signalBuffTimer = Math.max(0, this.signalBuffTimer - dt);
       }
 
       // Skill cooldowns
@@ -105,6 +111,11 @@
       this.writePhase = Math.random() * Math.PI * 2;
       this.notifiedEmpty = false;
       this.label = opts.label || '';
+      this.decoyTimer = 0;
+      this.decoyText = '';
+      this.paperTiltTimer = 0;
+      this.signalText = '';
+      this.signalTextTimer = 0;
     }
 
     isAdjacent() {
@@ -113,6 +124,17 @@
 
     update(dt) {
       this.writePhase += dt * (this.isGenius ? 9 : 4.8);
+      if (this.decoyTimer > 0) {
+        this.decoyTimer = Math.max(0, this.decoyTimer - dt);
+        if (this.decoyTimer === 0) this.decoyText = '';
+      }
+      if (this.paperTiltTimer > 0) {
+        this.paperTiltTimer = Math.max(0, this.paperTiltTimer - dt);
+      }
+      if (this.signalTextTimer > 0) {
+        this.signalTextTimer = Math.max(0, this.signalTextTimer - dt);
+        if (this.signalTextTimer === 0) this.signalText = '';
+      }
     }
   }
 
@@ -148,6 +170,15 @@
       this.targetAngle = Math.atan2(eraserY - this.y, eraserX - this.x);
       this.suspicion = Math.max(0, this.suspicion - 35);
       this.say('「嗯？哪裡掉東西？」', 2.2);
+    }
+
+    distractWithDecoy(lookX, lookY, duration) {
+      this.prevState = this.state;
+      this.state = 'eraserDistracted';
+      this.stateTimer = duration;
+      this.targetAngle = Math.atan2(lookY - this.y, lookX - this.x);
+      this.suspicion = Math.max(0, this.suspicion - 45);
+      this.say('「這題印錯了？我確認一下…」', 2.4);
     }
 
     isVisionActive() {
@@ -246,6 +277,10 @@
       this.speechTimer = 0;
       this.walkPhase = Math.random() * Math.PI * 2;
       this.lastCheckY = -999;
+      this.decoyRoute = [];
+      this.decoyLookX = 0;
+      this.decoyLookY = 0;
+      this.decoyDuration = 0;
     }
 
     say(text, duration = 2.0) {
@@ -261,6 +296,25 @@
       this.say('「誰掉橡皮擦？」', 2.2);
     }
 
+    distractWithDecoy(standX, standY, lookX, lookY, duration) {
+      this.decoyLookX = lookX;
+      this.decoyLookY = lookY;
+      this.decoyDuration = duration;
+      if (Math.abs(this.x - standX) < 15) {
+        this.decoyRoute = [{ x: standX, y: standY }];
+      } else {
+        const corY = this.y < 380 ? 156 : 602;
+        this.decoyRoute = [
+          { x: this.x, y: corY },
+          { x: standX, y: corY },
+          { x: standX, y: standY }
+        ];
+      }
+      this.state = 'walkToDecoy';
+      this.suspicion = Math.max(0, this.suspicion - 50);
+      this.say('「哪一題？我過去看看！」', 2.4);
+    }
+
     isVisionActive() {
       return true;
     }
@@ -269,6 +323,40 @@
       if (this.speechTimer > 0) {
         this.speechTimer = Math.max(0, this.speechTimer - dt);
         if (this.speechTimer === 0) this.speechText = '';
+      }
+
+      if (this.state === 'walkToDecoy') {
+        if (this.decoyRoute.length === 0) {
+          this.state = 'eraserDistracted';
+          this.stateTimer = this.decoyDuration;
+          this.targetAngle = Math.atan2(this.decoyLookY - this.y, this.decoyLookX - this.x);
+          this.say('「嗯～這題要看題意…」', 2.4);
+          return;
+        }
+        const wp = this.decoyRoute[0];
+        const dx = wp.x - this.x;
+        const dy = wp.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 5) {
+          this.x = wp.x;
+          this.y = wp.y;
+          this.decoyRoute.shift();
+          if (this.decoyRoute.length === 0) {
+            this.state = 'eraserDistracted';
+            this.stateTimer = this.decoyDuration;
+            this.targetAngle = Math.atan2(this.decoyLookY - this.y, this.decoyLookX - this.x);
+            this.say('「嗯～這題要看題意…」', 2.4);
+          }
+        } else {
+          const step = Math.min(dist, this.speed * 1.25 * dt);
+          this.x += (dx / dist) * step;
+          this.y += (dy / dist) * step;
+          this.walkPhase += dt * 10;
+          this.targetAngle = Math.atan2(dy, dx);
+          const diff = normalizeAngle(this.targetAngle - this.facingAngle);
+          this.facingAngle += diff * Math.min(1, dt * 8);
+        }
+        return;
       }
 
       if (this.state === 'eraserDistracted' || this.state === 'pauseLook') {
@@ -458,6 +546,24 @@
     }
   }
 
+  class SoundWave {
+    constructor(x, y, maxR = 230, life = 0.75) {
+      this.x = x;
+      this.y = y;
+      this.r = 12;
+      this.maxR = maxR;
+      this.life = life;
+      this.maxLife = life;
+    }
+
+    update(dt) {
+      this.life -= dt;
+      const p = 1 - Math.max(0, this.life / this.maxLife);
+      this.r = 12 + (this.maxR - 12) * p;
+      return this.life > 0;
+    }
+  }
+
   window.CheatGame.Entities = {
     Player,
     Classmate,
@@ -466,6 +572,7 @@
     FloatingText,
     Particle,
     EraserProp,
+    SoundWave,
     normalizeAngle
   };
 })();
